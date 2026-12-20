@@ -653,4 +653,3 @@ fun SpiralModeView(items: List<LauncherItem>) {
         }
     }
 }
-        }
