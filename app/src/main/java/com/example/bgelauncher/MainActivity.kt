@@ -488,6 +488,126 @@ fun SpiralModeView(items: List<LauncherItem>) {
             val appIdx = (((activeSlotIndex + k) % total) + total) % total
             val item = items[appIdx]
 
+@Composable
+fun SpiralModeView(items: List<LauncherItem>) {
+    val density = LocalDensity.current
+    var rawScroll by remember { mutableFloatStateOf(0f) }
+    var isDragging by remember { mutableStateOf(false) }
+
+    val targetScroll = if (isDragging) rawScroll else rawScroll.roundToInt().toFloat()
+    val smoothScroll by animateFloatAsState(
+        targetValue = targetScroll,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioLowBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "spiral_scroll"
+    )
+
+    val total = items.size
+    val slotsPerTurn = 11f
+    val visibleSlots = 13
+
+    val activeSlotIndex = (-smoothScroll).roundToInt()
+    val selectedIndex = ((activeSlotIndex % total) + total) % total
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(Unit) {
+                detectDragGestures(
+                    onDragStart = { isDragging = true },
+                    onDragEnd = {
+                        rawScroll = rawScroll.roundToInt().toFloat()
+                        isDragging = false
+                    },
+                    onDragCancel = {
+                        rawScroll = rawScroll.roundToInt().toFloat()
+                        isDragging = false
+                    }
+                ) { change, dragAmount ->
+                    change.consume()
+                    val center = Offset(size.width / 2f, size.height / 2f)
+                    val prevPos = change.position - dragAmount
+                    val prevAngle = atan2(prevPos.y - center.y, prevPos.x - center.x)
+                    val currAngle = atan2(change.position.y - center.y, change.position.x - center.x)
+                    var delta = currAngle - prevAngle
+                    if (delta > PI) delta -= (2 * PI).toFloat()
+                    if (delta < -PI) delta += (2 * PI).toFloat()
+                    rawScroll += delta * (slotsPerTurn / (2f * PI.toFloat()))
+                }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        // Общие параметры для ячеек и иконок — резкое сужение к центру, как в игре
+        val maxOuterR = with(density) { 174.dp.toPx() }
+        val turnDropPx = with(density) { 105.dp.toPx() }
+        val minInnerR = with(density) { 32.dp.toPx() }
+        val innerRatio = 0.72f
+        val sweepStep = (2f * PI.toFloat()) / slotsPerTurn
+
+        val fracOffset = smoothScroll + activeSlotIndex
+
+        Canvas(modifier = Modifier.size(380.dp)) {
+            drawBgeBackground(center, maxOuterR)
+
+            for (k in visibleSlots downTo -1) {
+                val pos = k + fracOffset
+                if (pos < -0.65f || pos > visibleSlots - 0.5f) continue
+
+                val turnProgress = pos / slotsPerTurn
+                val outerR = maxOuterR - turnProgress * turnDropPx
+                val innerR = outerR * innerRatio
+                if (innerR < minInnerR) continue
+
+                val fadeOut = when {
+                    pos < 0f -> (1f + pos / 0.65f).coerceIn(0f, 1f)
+                    pos > visibleSlots - 2.5f -> ((visibleSlots - 0.5f - pos) / 2f).coerceIn(0f, 1f)
+                    else -> 1f
+                }
+
+                val centerAngle = PI.toFloat() + pos * sweepStep
+                drawRoundedSectorSlot(
+                    center = center,
+                    innerR = innerR,
+                    outerR = outerR,
+                    startAngleRad = centerAngle - sweepStep / 2f,
+                    sweepAngleRad = sweepStep,
+                    isSelected = (k == 0 && abs(fracOffset) < 0.35f),
+                    alphaFactor = fadeOut
+                )
+            }
+
+            // Фиолетовая стрелка в пустом центре спирали
+            val activeInnerR = maxOuterR * innerRatio
+            val tipX = center.x - activeInnerR + 4.dp.toPx()
+            val pointerPath = Path().apply {
+                moveTo(tipX, center.y)
+                lineTo(tipX + 20.dp.toPx(), center.y - 11.dp.toPx())
+                lineTo(tipX + 20.dp.toPx(), center.y + 11.dp.toPx())
+                close()
+            }
+            drawPath(pointerPath, color = Color(0xFF9C88FF))
+            drawPath(pointerPath, color = Color(0xFFE0F7FA), style = Stroke(width = 1.5.dp.toPx()))
+        }
+
+        // Иконки строятся по тем же самым переменным (turnDropPx, innerRatio, minInnerR)
+        for (k in visibleSlots downTo -1) {
+            val pos = k + fracOffset
+            if (pos < -0.65f || pos > visibleSlots - 0.5f) continue
+
+            val turnProgress = pos / slotsPerTurn
+            val outerR = maxOuterR - turnProgress * turnDropPx
+            val innerR = outerR * innerRatio
+            if (innerR < minInnerR) continue
+
+            val midR = (innerR + outerR) / 2f
+            val angle = PI.toFloat() + pos * sweepStep
+            val scale = (outerR / maxOuterR).coerceIn(0.32f, 1.05f)
+
+            val appIdx = (((activeSlotIndex + k) % total) + total) % total
+            val item = items[appIdx]
+
             val x = (cos(angle) * midR).roundToInt()
             val y = (sin(angle) * midR).roundToInt()
 
@@ -506,7 +626,6 @@ fun SpiralModeView(items: List<LauncherItem>) {
             }
         }
 
-        // Плашка выбранного приложения снизу
         val current = items[selectedIndex]
         Row(
             modifier = Modifier
