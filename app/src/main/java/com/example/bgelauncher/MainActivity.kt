@@ -394,9 +394,6 @@ fun SacRingModeView(items: List<LauncherItem>) {
         Column(
             modifier = Modifier
                 .size(132.dp)
-                .clip(CircleShape)
-                .background(Color(0xFF102023).copy(alpha = 0.92f))
-                .border(1.5.dp, Color(0xFF4CA8B0), CircleShape)
                 .clickable { current.onClick() }
                 .padding(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
