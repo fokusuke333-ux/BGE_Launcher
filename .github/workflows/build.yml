@@ -67,7 +67,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v') && env.KEYSTORE_BASE64 != ''
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: app/build/outputs/apk/release/BGE_Launcher-release.apk
           generate_release_notes: true
