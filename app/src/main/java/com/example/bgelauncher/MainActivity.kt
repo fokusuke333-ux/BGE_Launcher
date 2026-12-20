@@ -2,6 +2,11 @@ package com.example.bgelauncher
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
+import android.os.BatteryManager
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.platform.LocalContext
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -126,6 +131,60 @@ class MainActivity : ComponentActivity() {
         return bitmap.asImageBitmap()
     }
 }
+data class BatteryState(val percentage: Int, val isCharging: Boolean)
+
+@Composable
+fun rememberBatteryState(): BatteryState {
+    val context = LocalContext.current
+    var batteryState by remember { mutableStateOf(BatteryState(100, false)) }
+
+    DisposableEffect(context) {
+        fun parse(intent: Intent?): BatteryState {
+            if (intent == null) return BatteryState(100, false)
+            val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+            val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+            val pct = if (level >= 0 && scale > 0) ((level * 100f) / scale).roundToInt().coerceIn(0, 100) else 100
+            val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+            val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+            return BatteryState(pct, charging)
+        }
+        batteryState = parse(context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)))
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context?, i: Intent?) { batteryState = parse(i) }
+        }
+        context.registerReceiver(receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+    return batteryState
+}
+
+@Composable
+fun BatteryHeartsBar(batteryState: BatteryState) {
+    val totalSteps = (batteryState.percentage / 5f).roundToInt().coerceIn(0, 20)
+    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        for (i in 0 until 10) {
+            val fill = (totalSteps - i * 2).coerceIn(0, 2) / 2f
+            Canvas(modifier = Modifier.size(18.dp)) {
+                val path = Path().apply {
+                    moveTo(size.width / 2f, size.height * 0.28f)
+                    cubicTo(size.width * 0.15f, -size.height * 0.05f, -size.width * 0.15f, size.height * 0.45f, size.width / 2f, size.height * 0.95f)
+                    moveTo(size.width / 2f, size.height * 0.28f)
+                    cubicTo(size.width * 0.85f, -size.height * 0.05f, size.width * 1.15f, size.height * 0.45f, size.width / 2f, size.height * 0.95f)
+                    close()
+                }
+                drawPath(path, color = Color(0xFF4D6B4A).copy(alpha = 0.4f))
+                if (fill > 0f) {
+                    clipRect(right = size.width * fill) {
+                        val glow = if (batteryState.isCharging) Color(0xFF5CE1E6).copy(alpha = 0.65f) else Color(0xFFB4E645).copy(alpha = 0.4f)
+                        drawPath(path, color = glow, style = Stroke(width = 2.5.dp.toPx()))
+                        drawPath(path, color = Color(0xFFE8FF70))
+                    }
+                }
+            }
+        }
+    }
+}
+
 
 fun DrawScope.drawBgeBackground(center: Offset, outerRadius: Float) {
     val teethCount = 64
@@ -216,26 +275,36 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
             }
         }
 
-        Row(
+                val batteryState = rememberBatteryState()
+
+        Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 44.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(Color(0xFF122629).copy(alpha = 0.9f))
-                .border(1.dp, Color(0xFF4CA8B0), RoundedCornerShape(24.dp))
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                .padding(top = 40.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            ModeButton(
-                text = "Кольцо S-A-C",
-                selected = !isSpiralMode,
-                onClick = { isSpiralMode = false }
-            )
-            ModeButton(
-                text = "Спираль (${items.size})",
-                selected = isSpiralMode,
-                onClick = { isSpiralMode = true }
-            )
+            BatteryHeartsBar(batteryState = batteryState)
+
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Color(0xFF122629).copy(alpha = 0.9f))
+                    .border(1.dp, Color(0xFF4CA8B0), RoundedCornerShape(24.dp))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                ModeButton(
+                    text = "Кольцо S-A-C",
+                    selected = !isSpiralMode,
+                    onClick = { isSpiralMode = false }
+                )
+                ModeButton(
+                    text = "Спираль (${items.size})",
+                    selected = isSpiralMode,
+                    onClick = { isSpiralMode = true }
+                )
+            }
         }
     }
 }
