@@ -398,7 +398,10 @@ fun SacRingModeView(items: List<LauncherItem>) {
         Column(
             modifier = Modifier
                 .size(132.dp)
-                .clickable { current.onClick() }
+                .clickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null
+        ) { current.onClick() }
                 .padding(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
