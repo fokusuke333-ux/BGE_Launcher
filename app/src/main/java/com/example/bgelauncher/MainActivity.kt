@@ -23,6 +23,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -379,7 +380,10 @@ fun SacRingModeView(items: List<LauncherItem>) {
                 modifier = Modifier
                     .offset { IntOffset(x, y) }
                     .size(46.dp)
-                    .clickable { item.onClick() },
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { item.onClick() },
                 contentAlignment = Alignment.Center
             ) {
                 Image(
@@ -544,7 +548,10 @@ fun SpiralModeView(items: List<LauncherItem>) {
                 modifier = Modifier
                     .offset { IntOffset(x, y) }
                     .size((42 * scale).dp)
-                    .clickable { item.onClick() },
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { item.onClick() },
                 contentAlignment = Alignment.Center
             ) {
                 Image(
