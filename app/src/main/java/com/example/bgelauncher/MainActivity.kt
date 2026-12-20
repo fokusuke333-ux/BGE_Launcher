@@ -25,10 +25,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
@@ -59,7 +62,6 @@ class MainActivity : ComponentActivity() {
         val pm = packageManager
         val list = mutableListOf<LauncherItem>()
 
-        // Системный слот проверки обновлений (HyperOS / Android)
         val sysIcon = drawableToImageBitmap(pm.defaultActivityIcon)
         list.add(
             LauncherItem(
@@ -69,7 +71,6 @@ class MainActivity : ComponentActivity() {
             )
         )
 
-        // Все установленные приложения
         val intent = Intent(Intent.ACTION_MAIN, null).apply {
             addCategory(Intent.CATEGORY_LAUNCHER)
         }
@@ -91,6 +92,7 @@ class MainActivity : ComponentActivity() {
         }
         return list
     }
+
     private fun openSystemUpdates(context: Context) {
         try {
             val miuiIntent = Intent().apply {
@@ -111,7 +113,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-
     private fun drawableToImageBitmap(drawable: Drawable): ImageBitmap {
         val width = if (drawable.intrinsicWidth > 0) drawable.intrinsicWidth else 96
         val height = if (drawable.intrinsicHeight > 0) drawable.intrinsicHeight else 96
@@ -122,6 +123,58 @@ class MainActivity : ComponentActivity() {
         return bitmap.asImageBitmap()
     }
 }
+
+fun DrawScope.drawBgeBackground(center: Offset, outerRadius: Float) {
+    // Тонкая пунктирная шестерёнка по внешнему контуру, как в S-A-C
+    val teethCount = 64
+    for (i in 0 until teethCount) {
+        val a = (i * 2 * PI / teethCount).toFloat()
+        val p1 = Offset(center.x + cos(a) * (outerRadius + 10.dp.toPx()), center.y + sin(a) * (outerRadius + 10.dp.toPx()))
+        val p2 = Offset(center.x + cos(a) * (outerRadius + 18.dp.toPx()), center.y + sin(a) * (outerRadius + 18.dp.toPx()))
+        drawLine(Color(0xFF4CA8B0).copy(alpha = 0.25f), p1, p2, strokeWidth = 2.dp.toPx())
+    }
+    drawCircle(
+        color = Color(0xFF5CE1E6).copy(alpha = 0.2f),
+        radius = outerRadius + 8.dp.toPx(),
+        center = center,
+        style = Stroke(width = 1.5.dp.toPx())
+    )
+}
+
+fun DrawScope.drawSectorSlot(
+    center: Offset,
+    innerR: Float,
+    outerR: Float,
+    startAngleRad: Float,
+    sweepAngleRad: Float,
+    isSelected: Boolean
+) {
+    val gap = 0.025f
+    val a1 = startAngleRad + gap
+    val a2 = startAngleRad + sweepAngleRad - gap
+
+    val path = Path().apply {
+        moveTo(center.x + cos(a1) * innerR, center.y + sin(a1) * innerR)
+        lineTo(center.x + cos(a1) * outerR, center.y + sin(a1) * outerR)
+        lineTo(center.x + cos(a2) * outerR, center.y + sin(a2) * outerR)
+        lineTo(center.x + cos(a2) * innerR, center.y + sin(a2) * innerR)
+        close()
+    }
+
+    val fillColor = if (isSelected) {
+        Color(0xFF8C7AE6).copy(alpha = 0.55f) // Фиолетово-голубое свечение как в BGE
+    } else {
+        Color(0xFF1F3E44).copy(alpha = 0.72f)
+    }
+    val borderColor = if (isSelected) {
+        Color(0xFFD2C7FF)
+    } else {
+        Color(0xFF538E96).copy(alpha = 0.65f)
+    }
+
+    drawPath(path, color = fillColor)
+    drawPath(path, color = borderColor, style = Stroke(width = if (isSelected) 2.5.dp.toPx() else 1.2.dp.toPx()))
+}
 @Composable
 fun BGELauncherScreen(items: List<LauncherItem>) {
     var isSpiralMode by remember { mutableStateOf(false) }
@@ -129,7 +182,11 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0A1214))
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(Color(0xFF19353A), Color(0xFF0B1719))
+                )
+            )
     ) {
         if (items.isNotEmpty()) {
             if (isSpiralMode) {
@@ -145,8 +202,8 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
                 .align(Alignment.TopCenter)
                 .padding(top = 44.dp)
                 .clip(RoundedCornerShape(24.dp))
-                .background(Color(0xFF152629))
-                .border(1.dp, Color(0xFF3A7B82), RoundedCornerShape(24.dp))
+                .background(Color(0xFF122629).copy(alpha = 0.9f))
+                .border(1.dp, Color(0xFF4CA8B0), RoundedCornerShape(24.dp))
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -169,13 +226,13 @@ fun ModeButton(text: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(20.dp))
-            .background(if (selected) Color(0xFF28636A) else Color.Transparent)
+            .background(if (selected) Color(0xFF2D6A73) else Color.Transparent)
             .clickable { onClick() }
             .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
         Text(
             text = text,
-            color = if (selected) Color(0xFFE0F7FA) else Color(0xFF7FA3A8),
+            color = if (selected) Color(0xFFE0F7FA) else Color(0xFF83AEB3),
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold
         )
@@ -207,87 +264,86 @@ fun SacRingModeView(items: List<LauncherItem>) {
             },
         contentAlignment = Alignment.Center
     ) {
-        val radiusDp = 135.dp
-        val radiusPx = with(density) { radiusDp.toPx() }
+        val innerRadiusPx = with(density) { 102.dp.toPx() }
+        val outerRadiusPx = with(density) { 162.dp.toPx() }
+        val midRadiusPx = (innerRadiusPx + outerRadiusPx) / 2f
 
-        Canvas(modifier = Modifier.size(340.dp)) {
-            drawCircle(
-                color = Color(0xFF1D3539),
-                radius = radiusPx,
-                style = Stroke(width = 52.dp.toPx())
-            )
-            drawCircle(
-                color = Color(0xFF5CE1E6).copy(alpha = 0.4f),
-                radius = radiusPx + 26.dp.toPx(),
-                style = Stroke(width = 2.dp.toPx())
-            )
-            drawCircle(
-                color = Color(0xFF5CE1E6).copy(alpha = 0.4f),
-                radius = radiusPx - 26.dp.toPx(),
-                style = Stroke(width = 2.dp.toPx())
-            )
+        Canvas(modifier = Modifier.size(370.dp)) {
+            drawBgeBackground(center, outerRadiusPx)
 
-            // Вращающаяся стрелка-указатель
+            // Отрисовка трапециевидных ячеек-слотов для каждой иконки
+            for (i in 0 until count) {
+                val centerAngle = i * angleStep
+                drawSectorSlot(
+                    center = center,
+                    innerR = innerRadiusPx,
+                    outerR = outerRadiusPx,
+                    startAngleRad = centerAngle - angleStep / 2f,
+                    sweepAngleRad = angleStep,
+                    isSelected = i == selectedIndex
+                )
+            }
+
+            // Вращающийся фиолетово-голубой треугольный курсор как в BGE
             val deg = Math.toDegrees(pointerAngle.toDouble()).toFloat()
             rotate(degrees = deg) {
-                val arrowTip = radiusPx - 32.dp.toPx()
+                val arrowTip = innerRadiusPx - 6.dp.toPx()
                 val path = Path().apply {
                     moveTo(center.x + arrowTip, center.y)
-                    lineTo(center.x + arrowTip - 18.dp.toPx(), center.y - 11.dp.toPx())
-                    lineTo(center.x + arrowTip - 18.dp.toPx(), center.y + 11.dp.toPx())
+                    lineTo(center.x + arrowTip - 22.dp.toPx(), center.y - 13.dp.toPx())
+                    lineTo(center.x + arrowTip - 22.dp.toPx(), center.y + 13.dp.toPx())
                     close()
                 }
-                drawPath(path, color = Color(0xFF5CE1E6))
+                drawPath(path, color = Color(0xFF9C88FF))
+                drawPath(path, color = Color(0xFFE0F7FA), style = Stroke(width = 1.5.dp.toPx()))
             }
         }
 
-        // Неподвижное кольцо иконок
+        // Иконки строго внутри своих слотов
         items.forEachIndexed { index, item ->
             val angle = index * angleStep
-            val x = (cos(angle) * radiusPx).roundToInt()
-            val y = (sin(angle) * radiusPx).roundToInt()
+            val x = (cos(angle) * midRadiusPx).roundToInt()
+            val y = (sin(angle) * midRadiusPx).roundToInt()
             val isSelected = index == selectedIndex
 
             Box(
                 modifier = Modifier
                     .offset { IntOffset(x, y) }
-                    .size(if (isSelected) 56.dp else 44.dp)
-                    .clip(CircleShape)
-                    .background(if (isSelected) Color(0xFF5CE1E6).copy(alpha = 0.35f) else Color.Transparent)
+                    .size(46.dp)
                     .clickable { item.onClick() },
                 contentAlignment = Alignment.Center
             ) {
                 Image(
                     bitmap = item.icon,
                     contentDescription = item.label,
-                    modifier = Modifier.size(if (isSelected) 42.dp else 32.dp)
+                    modifier = Modifier.size(if (isSelected) 38.dp else 32.dp)
                 )
             }
         }
 
-        // Центральный круг
+        // Центральный круг с выбранным приложением
         val current = items[selectedIndex]
         Column(
             modifier = Modifier
-                .size(136.dp)
+                .size(132.dp)
                 .clip(CircleShape)
-                .background(Color(0xFF132225))
-                .border(2.dp, Color(0xFF3A7B82), CircleShape)
+                .background(Color(0xFF102023).copy(alpha = 0.92f))
+                .border(1.5.dp, Color(0xFF4CA8B0), CircleShape)
                 .clickable { current.onClick() }
-                .padding(12.dp),
+                .padding(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             Image(
                 bitmap = current.icon,
                 contentDescription = current.label,
-                modifier = Modifier.size(48.dp)
+                modifier = Modifier.size(44.dp)
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = current.label,
                 color = Color(0xFFE0F7FA),
-                fontSize = 13.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 textAlign = TextAlign.Center
@@ -295,13 +351,15 @@ fun SacRingModeView(items: List<LauncherItem>) {
         }
     }
 }
-
 @Composable
 fun SpiralModeView(items: List<LauncherItem>) {
     val density = LocalDensity.current
     var scrollOffset by remember { mutableFloatStateOf(0f) }
 
     val total = items.size
+    val visibleSlots = 20
+
+    // Индекс приложения в активном левом слоте (9 часов)
     val selectedIndex = remember(scrollOffset, total) {
         val raw = (-scrollOffset).roundToInt()
         ((raw % total) + total) % total
@@ -320,70 +378,88 @@ fun SpiralModeView(items: List<LauncherItem>) {
                     var delta = currAngle - prevAngle
                     if (delta > PI) delta -= (2 * PI).toFloat()
                     if (delta < -PI) delta += (2 * PI).toFloat()
-                    scrollOffset += delta * 2.5f
+                    scrollOffset += delta * 3.0f
                 }
             },
         contentAlignment = Alignment.Center
     ) {
-        val maxRadiusPx = with(density) { 155.dp.toPx() }
-        val minRadiusPx = with(density) { 45.dp.toPx() }
+        val maxOuterR = with(density) { 172.dp.toPx() }
+        val minOuterR = with(density) { 64.dp.toPx() }
+        val sweepStep = (3.4f * PI.toFloat()) / visibleSlots
 
-        // Неподвижный указатель на 9 часах (слева)
-        Canvas(modifier = Modifier.size(360.dp)) {
-            val pointerX = center.x - maxRadiusPx - 28.dp.toPx()
-            val path = Path().apply {
-                moveTo(pointerX + 16.dp.toPx(), center.y)
-                lineTo(pointerX, center.y - 10.dp.toPx())
-                lineTo(pointerX, center.y + 10.dp.toPx())
+        Canvas(modifier = Modifier.size(380.dp)) {
+            drawBgeBackground(center, maxOuterR)
+
+            // Отрисовка спиральных ячеек от центра наружу
+            for (i in visibleSlots - 1 downTo 0) {
+                val frac = i.toFloat() / visibleSlots
+                val outerR = maxOuterR - frac * (maxOuterR - minOuterR)
+                val innerR = outerR * 0.68f
+                val startAngle = PI.toFloat() - sweepStep / 2f + i * sweepStep
+
+                drawSectorSlot(
+                    center = center,
+                    innerR = innerR,
+                    outerR = outerR,
+                    startAngleRad = startAngle,
+                    sweepAngleRad = sweepStep,
+                    isSelected = (i == 0)
+                )
+            }
+
+            // Фиолетовый треугольный указатель справа от активного левого слота (как на 4-м скриншоте)
+            val activeInnerR = maxOuterR * 0.68f
+            val tipX = center.x - activeInnerR + 4.dp.toPx()
+            val pointerPath = Path().apply {
+                moveTo(tipX, center.y)
+                lineTo(tipX + 20.dp.toPx(), center.y - 11.dp.toPx())
+                lineTo(tipX + 20.dp.toPx(), center.y + 11.dp.toPx())
                 close()
             }
-            drawPath(path, color = Color(0xFF9C6ADE))
+            drawPath(pointerPath, color = Color(0xFF9C88FF))
+            drawPath(pointerPath, color = Color(0xFFE0F7FA), style = Stroke(width = 1.5.dp.toPx()))
         }
 
-        // Отрисовка 26 видимых витков спирали
-        val visibleSlots = 26
+        // Иконки строго внутри своих спиральных ячеек
+        val baseIndex = (-scrollOffset).roundToInt()
         for (i in visibleSlots - 1 downTo 0) {
-            val itemPos = scrollOffset + i
-            val appIdx = (((i - scrollOffset.roundToInt()) % total) + total) % total
-            val fraction = (itemPos % visibleSlots + visibleSlots) % visibleSlots / visibleSlots.toFloat()
+            val frac = i.toFloat() / visibleSlots
+            val outerR = maxOuterR - frac * (maxOuterR - minOuterR)
+            val innerR = outerR * 0.68f
+            val midR = (innerR + outerR) / 2f
+            val angle = PI.toFloat() + i * sweepStep
 
-            val angle = PI.toFloat() + fraction * (4.2f * PI.toFloat())
-            val radius = maxRadiusPx - fraction * (maxRadiusPx - minRadiusPx)
-            val scale = (1f - fraction * 0.65f).coerceIn(0.3f, 1f)
-
-            val x = (cos(angle) * radius).roundToInt()
-            val y = (sin(angle) * radius).roundToInt()
-            val isFocused = fraction < 0.04f || fraction > 0.96f
-
+            val appIdx = (((baseIndex + i) % total) + total) % total
             val item = items[appIdx]
-            val boxSize = (50 * scale).dp
+            val scale = (1f - frac * 0.58f).coerceIn(0.35f, 1f)
+
+            val x = (cos(angle) * midR).roundToInt()
+            val y = (sin(angle) * midR).roundToInt()
 
             Box(
                 modifier = Modifier
                     .offset { IntOffset(x, y) }
-                    .size(if (isFocused) 58.dp else boxSize)
-                    .clip(CircleShape)
-                    .background(if (isFocused) Color(0xFF9C6ADE).copy(alpha = 0.45f) else Color(0xFF152629).copy(alpha = 0.7f))
+                    .size((44 * scale).dp)
                     .clickable { item.onClick() },
                 contentAlignment = Alignment.Center
             ) {
                 Image(
                     bitmap = item.icon,
                     contentDescription = item.label,
-                    modifier = Modifier.size(if (isFocused) 44.dp else (36 * scale).dp)
+                    modifier = Modifier.size((34 * scale).dp)
                 )
             }
         }
 
-        // Плашка выбранного приложения снизу
+        // Плашка выбранного приложения снизу (вне центра спирали, чтобы ничего не перекрывать)
         val current = items[selectedIndex]
         Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 48.dp)
                 .clip(RoundedCornerShape(24.dp))
-                .background(Color(0xFF152629))
-                .border(1.dp, Color(0xFF9C6ADE), RoundedCornerShape(24.dp))
+                .background(Color(0xFF122629).copy(alpha = 0.95f))
+                .border(1.5.dp, Color(0xFF9C88FF), RoundedCornerShape(24.dp))
                 .clickable { current.onClick() }
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
