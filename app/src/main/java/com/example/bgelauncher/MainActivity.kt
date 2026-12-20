@@ -492,7 +492,8 @@ fun SpiralModeView(items: List<LauncherItem>) {
             val turnProgress = pos / slotsPerTurn
             val outerR = maxOuterR - turnProgress * turnDropPx
             val innerR = outerR * 0.72f
-            if (innerR < 24.dp.toPx()) continue
+            if (innerR < with(density) { 24.dp.toPx() }) continue
+            
 
             val midR = (innerR + outerR) / 2f
             val angle = PI.toFloat() + pos * sweepStep
