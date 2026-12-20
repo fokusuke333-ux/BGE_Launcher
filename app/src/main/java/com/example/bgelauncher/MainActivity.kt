@@ -153,50 +153,35 @@ fun DrawScope.drawRoundedSectorSlot(
     alphaFactor: Float = 1f
 ) {
     if (outerR <= innerR || alphaFactor <= 0.02f) return
-    val gap = 0.035f
+    val gap = 0.022f
     val a1 = startAngleRad + gap
     val a2 = startAngleRad + sweepAngleRad - gap
     if (a2 <= a1) return
 
-    val cornerR = ((outerR - innerR) * 0.24f).coerceAtMost(14.dp.toPx())
-    val rIn = innerR + cornerR
-    val rOut = outerR - cornerR
-    val midR = (innerR + outerR) / 2f
-    val dAng = (cornerR / midR).coerceAtMost((a2 - a1) * 0.35f)
+    val startDeg = Math.toDegrees(a1.toDouble()).toFloat()
+    val sweepDeg = Math.toDegrees((a2 - a1).toDouble()).toFloat()
 
-    val a1In = a1 + dAng
-    val a2In = a2 - dAng
-
-    fun pt(r: Float, a: Float) = Offset(center.x + cos(a) * r, center.y + sin(a) * r)
-
-    val startDeg = Math.toDegrees(a1In.toDouble()).toFloat()
-    val sweepDeg = Math.toDegrees((a2In - a1In).toDouble()).toFloat()
-
+    // Внешняя и внутренняя границы — плавные дуги по кругу, боковые стенки — прямые по радиусу
     val path = Path().apply {
-        moveTo(pt(outerR, a1In).x, pt(outerR, a1In).y)
+        moveTo(center.x + cos(a1) * outerR, center.y + sin(a1) * outerR)
         arcTo(
             rect = Rect(center.x - outerR, center.y - outerR, center.x + outerR, center.y + outerR),
             startAngleDegrees = startDeg,
             sweepAngleDegrees = sweepDeg,
             forceMoveTo = false
         )
-        quadraticTo(pt(outerR, a2).x, pt(outerR, a2).y, pt(rOut, a2).x, pt(rOut, a2).y)
-        lineTo(pt(rIn, a2).x, pt(rIn, a2).y)
-        quadraticTo(pt(innerR, a2).x, pt(innerR, a2).y, pt(innerR, a2In).x, pt(innerR, a2In).y)
+        lineTo(center.x + cos(a2) * innerR, center.y + sin(a2) * innerR)
         arcTo(
             rect = Rect(center.x - innerR, center.y - innerR, center.x + innerR, center.y + innerR),
             startAngleDegrees = startDeg + sweepDeg,
             sweepAngleDegrees = -sweepDeg,
             forceMoveTo = false
         )
-        quadraticTo(pt(innerR, a1).x, pt(innerR, a1).y, pt(rIn, a1).x, pt(rIn, a1).y)
-        lineTo(pt(rOut, a1).x, pt(rOut, a1).y)
-        quadraticTo(pt(outerR, a1).x, pt(outerR, a1).y, pt(outerR, a1In).x, pt(outerR, a1In).y)
         close()
     }
 
     val fillColor = if (isSelected) {
-        Color(0xFF8C7AE6).copy(alpha = 0.6f * alphaFactor)
+        Color(0xFF8C7AE6).copy(alpha = 0.62f * alphaFactor)
     } else {
         Color(0xFF1F3E44).copy(alpha = 0.72f * alphaFactor)
     }
@@ -209,6 +194,7 @@ fun DrawScope.drawRoundedSectorSlot(
     drawPath(path, color = fillColor)
     drawPath(path, color = borderColor, style = Stroke(width = if (isSelected) 2.5.dp.toPx() else 1.3.dp.toPx()))
 }
+
 @Composable
 fun BGELauncherScreen(items: List<LauncherItem>) {
     var isSpiralMode by remember { mutableStateOf(false) }
