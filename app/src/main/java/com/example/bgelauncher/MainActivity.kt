@@ -91,7 +91,6 @@ class MainActivity : ComponentActivity() {
         }
         return list
     }
-
     private fun openSystemUpdates(context: Context) {
         try {
             val miuiIntent = Intent().apply {
@@ -101,7 +100,7 @@ class MainActivity : ComponentActivity() {
             context.startActivity(miuiIntent)
         } catch (e: Exception) {
             try {
-                context.startActivity(Intent(Settings.ACTION_SYSTEM_UPDATE_SETTINGS).apply {
+                context.startActivity(Intent("android.settings.SYSTEM_UPDATE_SETTINGS").apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 })
             } catch (e2: Exception) {
@@ -111,6 +110,7 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
 
     private fun drawableToImageBitmap(drawable: Drawable): ImageBitmap {
         val width = if (drawable.intrinsicWidth > 0) drawable.intrinsicWidth else 96
