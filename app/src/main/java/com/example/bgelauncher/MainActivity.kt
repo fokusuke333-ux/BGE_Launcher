@@ -186,22 +186,6 @@ fun BatteryHeartsBar(batteryState: BatteryState) {
 }
 
 
-fun DrawScope.drawBgeBackground(center: Offset, outerRadius: Float) {
-    val teethCount = 64
-    for (i in 0 until teethCount) {
-        val a = (i * 2 * PI / teethCount).toFloat()
-        val p1 = Offset(center.x + cos(a) * (outerRadius + 10.dp.toPx()), center.y + sin(a) * (outerRadius + 10.dp.toPx()))
-        val p2 = Offset(center.x + cos(a) * (outerRadius + 18.dp.toPx()), center.y + sin(a) * (outerRadius + 18.dp.toPx()))
-        drawLine(Color(0xFF4CA8B0).copy(alpha = 0.25f), p1, p2, strokeWidth = 2.dp.toPx())
-    }
-    drawCircle(
-        color = Color(0xFF5CE1E6).copy(alpha = 0.2f),
-        radius = outerRadius + 8.dp.toPx(),
-        center = center,
-        style = Stroke(width = 1.5.dp.toPx())
-    )
-}
-
 fun DrawScope.drawRoundedSectorSlot(
     center: Offset,
     innerR: Float,
@@ -357,7 +341,7 @@ fun SacRingModeView(items: List<LauncherItem>) {
         val midRadiusPx = (innerRadiusPx + outerRadiusPx) / 2f
 
         Canvas(modifier = Modifier.size(370.dp)) {
-            drawBgeBackground(center, outerRadiusPx)
+    
 
             for (i in 0 until count) {
                 val centerAngle = i * angleStep
@@ -497,7 +481,7 @@ fun SpiralModeView(items: List<LauncherItem>) {
         val fracOffset = smoothScroll + activeSlotIndex
 
         Canvas(modifier = Modifier.size(380.dp)) {
-            drawBgeBackground(center, maxOuterR)
+        
 
             for (k in visibleSlots downTo -1) {
                 val pos = k + fracOffset
