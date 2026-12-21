@@ -350,7 +350,7 @@ fun ModeButton(text: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-fun SacRingModeView(items: List<LauncherItem>) {
+fun SacRingModeView(items: List<LauncherItem>, fontSizeSp: Int = 14) {
     val density = LocalDensity.current
     var pointerAngle by remember { mutableFloatStateOf(-PI.toFloat() / 2f) }
 
@@ -457,7 +457,7 @@ fun SacRingModeView(items: List<LauncherItem>) {
                 text = current.label,
                 fontFamily = BgeFontFamily,
                 color = Color(0xFFE0F7FA),
-                fontSize = 12.sp,
+                fontSize = fontSizeSp.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 textAlign = TextAlign.Center
@@ -467,7 +467,7 @@ fun SacRingModeView(items: List<LauncherItem>) {
 }
 
 @Composable
-fun SpiralModeView(items: List<LauncherItem>) {
+fun SpiralModeView(items: List<LauncherItem>, fontSizeSp: Int = 14) {
     val density = LocalDensity.current
     var rawScroll by remember { mutableFloatStateOf(0f) }
     var isDragging by remember { mutableStateOf(false) }
@@ -633,7 +633,7 @@ fun SpiralModeView(items: List<LauncherItem>) {
                 text = current.label,
                 fontFamily = BgeFontFamily,
                 color = Color(0xFFE0F7FA),
-                fontSize = 16.sp,
+                fontSize = fontSizeSp.sp,
                 fontWeight = FontWeight.Bold
             )
         }
