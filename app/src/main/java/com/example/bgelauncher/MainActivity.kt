@@ -210,8 +210,9 @@ fun DrawScope.drawRoundedSectorSlot(
 ) {
     if (outerR <= innerR || alphaFactor <= 0.02f) return
     val halfGapPx = (gapDp / 2f).dp.toPx()
-    val gapOuter = halfGapPx / outerR
-    val gapInner = halfGapPx / innerR
+    val gapOuter = asin((halfGapPx / outerR).coerceIn(0f, 0.9f))
+    val gapInner = asin((halfGapPx / innerR).coerceIn(0f, 0.9f))
+    
 
     val a1Out = startAngleRad + gapOuter
     val a2Out = startAngleRad + sweepAngleRad - gapOuter
