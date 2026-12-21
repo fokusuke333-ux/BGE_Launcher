@@ -526,9 +526,15 @@ fun SpiralModeView(items: List<LauncherItem>, fontSizeSp: Int = 14) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .pointerInput(Unit) {
+                        .pointerInput(Unit) {
+                var gestureCenter = Offset.Zero
+                var initialized = false
                 detectDragGestures(
-                    onDragStart = { isDragging = true },
+                    onDragStart = { startPos ->
+                        isDragging = true
+                        gestureCenter = startPos
+                        initialized = false
+                    },
                     onDragEnd = {
                         rawScroll = rawScroll.roundToInt().toFloat()
                         isDragging = false
@@ -539,16 +545,36 @@ fun SpiralModeView(items: List<LauncherItem>, fontSizeSp: Int = 14) {
                     }
                 ) { change, dragAmount ->
                     change.consume()
-                    val center = Offset(size.width / 2f, size.height / 2f)
-                    val prevPos = change.position - dragAmount
-                    val prevAngle = atan2(prevPos.y - center.y, prevPos.x - center.x)
-                    val currAngle = atan2(change.position.y - center.y, change.position.x - center.x)
-                    var delta = currAngle - prevAngle
-                    if (delta > PI) delta -= (2 * PI).toFloat()
-                    if (delta < -PI) delta += (2 * PI).toFloat()
-                    rawScroll += delta * (slotsPerTurn / (2f * PI.toFloat()))
+                    // Если палец прошёл достаточно далеко от точки касания, смещаем центр вращения внутрь круга пальца
+                    if (!initialized) {
+                        val dist = (change.position - gestureCenter).getDistance()
+                        if (dist > 35f) {
+                            // Сдвигаем центр круга перпендикулярно первому движению
+                            val perp = Offset(-dragAmount.y, dragAmount.x)
+                            val len = perp.getDistance().coerceAtLeast(1f)
+                            gestureCenter = change.position + (perp / len) * 60f
+                            initialized = true
+                        }
+                    }
+
+                    if (initialized) {
+                        // Плавно подтягиваем центр, если пользователь рисует большой круг вокруг экрана
+                        val screenCenter = Offset(size.width / 2f, size.height / 2f)
+                        val activeCenter = Offset(
+                            x = gestureCenter.x * 0.5f + screenCenter.x * 0.5f,
+                            y = gestureCenter.y * 0.5f + screenCenter.y * 0.5f
+                        )
+                        val prevPos = change.position - dragAmount
+                        val prevAngle = atan2(prevPos.y - activeCenter.y, prevPos.x - activeCenter.x)
+                        val currAngle = atan2(change.position.y - activeCenter.y, change.position.x - activeCenter.x)
+                        var delta = currAngle - prevAngle
+                        if (delta > PI) delta -= (2 * PI).toFloat()
+                        if (delta < -PI) delta += (2 * PI).toFloat()
+                        rawScroll += delta * (slotsPerTurn / (2f * PI.toFloat()))
+                    }
                 }
-            },
+            }
+,
         contentAlignment = Alignment.Center
     ) {
         // Общие параметры для ячеек и иконок — резкое сужение к центру, как в игре
