@@ -205,34 +205,43 @@ fun DrawScope.drawRoundedSectorSlot(
     startAngleRad: Float,
     sweepAngleRad: Float,
     isSelected: Boolean,
-    alphaFactor: Float = 1f
+    alphaFactor: Float = 1f,
+    gapDp: Int = 7
 ) {
     if (outerR <= innerR || alphaFactor <= 0.02f) return
-    val gap = 0.038f
-    val a1 = startAngleRad + gap
-    val a2 = startAngleRad + sweepAngleRad - gap
-    if (a2 <= a1) return
+    val halfGapPx = (gapDp / 2f).dp.toPx()
+    val gapOuter = halfGapPx / outerR
+    val gapInner = halfGapPx / innerR
 
-    val startDeg = Math.toDegrees(a1.toDouble()).toFloat()
-    val sweepDeg = Math.toDegrees((a2 - a1).toDouble()).toFloat()
+    val a1Out = startAngleRad + gapOuter
+    val a2Out = startAngleRad + sweepAngleRad - gapOuter
+    val a1In = startAngleRad + gapInner
+    val a2In = startAngleRad + sweepAngleRad - gapInner
+    if (a2Out <= a1Out || a2In <= a1In) return
+
+    val startDegOut = Math.toDegrees(a1Out.toDouble()).toFloat()
+    val sweepDegOut = Math.toDegrees((a2Out - a1Out).toDouble()).toFloat()
+    val startDegIn = Math.toDegrees(a1In.toDouble()).toFloat()
+    val sweepDegIn = Math.toDegrees((a2In - a1In).toDouble()).toFloat()
 
     val path = Path().apply {
-        moveTo(center.x + cos(a1) * outerR, center.y + sin(a1) * outerR)
+        moveTo(center.x + cos(a1Out) * outerR, center.y + sin(a1Out) * outerR)
         arcTo(
             rect = Rect(center.x - outerR, center.y - outerR, center.x + outerR, center.y + outerR),
-            startAngleDegrees = startDeg,
-            sweepAngleDegrees = sweepDeg,
+            startAngleDegrees = startDegOut,
+            sweepAngleDegrees = sweepDegOut,
             forceMoveTo = false
         )
-        lineTo(center.x + cos(a2) * innerR, center.y + sin(a2) * innerR)
+        lineTo(center.x + cos(a2In) * innerR, center.y + sin(a2In) * innerR)
         arcTo(
             rect = Rect(center.x - innerR, center.y - innerR, center.x + innerR, center.y + innerR),
-            startAngleDegrees = startDeg + sweepDeg,
-            sweepAngleDegrees = -sweepDeg,
+            startAngleDegrees = startDegIn + sweepDegIn,
+            sweepAngleDegrees = -sweepDegIn,
             forceMoveTo = false
         )
         close()
     }
+
 
     // Полупрозрачная заливка (у выбранного сектора — лишь лёгкий сиреневый оттенок)
     val fillColor = if (isSelected) {
@@ -271,6 +280,7 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
     val prefs = remember { LauncherPreferences(context) }
     var fontSizeSp by remember { mutableIntStateOf(prefs.fontSizeSp) }
     var ringSlotCount by remember { mutableIntStateOf(prefs.ringSlotCount) }
+    var slotGapDp by remember { mutableIntStateOf(prefs.slotGapDp) }
     var slotsVersion by remember { mutableIntStateOf(0) }
     var editingSlotIndex by remember { mutableStateOf<Int?>(null) }
     var showSettings by remember { mutableStateOf(false) }
@@ -302,6 +312,7 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
                 SacRingModeView(
                     slots = ringSlots,
                     fontSizeSp = fontSizeSp,
+                    slotGapDp = slotGapDp,
                     onSlotLongClick = { slotIdx -> editingSlotIndex = slotIdx }
                 )
             }
@@ -362,24 +373,30 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
         )
 
             if (showSettings) {
-            BgeSettingsDialog(
-                fontSizeSp = fontSizeSp,
-                onFontSizeChange = { newSize ->
-                    fontSizeSp = newSize
-                    prefs.fontSizeSp = newSize
-                },
-                ringSlotCount = ringSlotCount,
-                onRingSlotCountChange = { newCount ->
-                    ringSlotCount = newCount
-                    prefs.ringSlotCount = newCount
-                },
-                onResetSlots = {
-                    prefs.resetAllSlots()
-                    slotsVersion++
-                },
-                onDismiss = { showSettings = false }
-            )
-        }
+    BgeSettingsDialog(
+        fontSizeSp = fontSizeSp,
+        onFontSizeChange = { newSize ->
+            fontSizeSp = newSize
+            prefs.fontSizeSp = newSize
+        },
+        ringSlotCount = ringSlotCount,
+        onRingSlotCountChange = { newCount ->
+            ringSlotCount = newCount
+            prefs.ringSlotCount = newCount
+        },
+        slotGapDp = slotGapDp,
+        onSlotGapChange = { newGap ->
+            slotGapDp = newGap
+            prefs.slotGapDp = newGap
+        },
+        onResetSlots = {
+            prefs.resetAllSlots()
+            slotsVersion++
+        },
+        onDismiss = { showSettings = false }
+    )
+}
+
 
         editingSlotIndex?.let { slotIdx ->
             SlotAppPickerDialog(
@@ -426,6 +443,7 @@ fun ModeButton(text: String, selected: Boolean, onClick: () -> Unit) {
 fun SacRingModeView(
     slots: List<LauncherItem?>,
     fontSizeSp: Int = 14,
+    slotGapDp: Int = 7,
     onSlotLongClick: (Int) -> Unit
 ) {
     val density = LocalDensity.current
@@ -465,6 +483,7 @@ fun SacRingModeView(
                     startAngleRad = centerAngle - angleStep / 2f,
                     sweepAngleRad = angleStep,
                     isSelected = i == selectedIndex
+                    gapDp = slotGapDp
                 )
             }
 
