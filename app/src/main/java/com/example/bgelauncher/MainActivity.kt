@@ -526,14 +526,13 @@ fun SpiralModeView(items: List<LauncherItem>, fontSizeSp: Int = 14) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-                        .pointerInput(Unit) {
-                var gestureCenter = Offset.Zero
-                var initialized = false
+               .pointerInput(Unit) {
+                val recentPoints = ArrayDeque<Offset>()
                 detectDragGestures(
                     onDragStart = { startPos ->
                         isDragging = true
-                        gestureCenter = startPos
-                        initialized = false
+                        recentPoints.clear()
+                        recentPoints.addLast(startPos)
                     },
                     onDragEnd = {
                         rawScroll = rawScroll.roundToInt().toFloat()
@@ -545,31 +544,29 @@ fun SpiralModeView(items: List<LauncherItem>, fontSizeSp: Int = 14) {
                     }
                 ) { change, dragAmount ->
                     change.consume()
-                    // Если палец прошёл достаточно далеко от точки касания, смещаем центр вращения внутрь круга пальца
-                    if (!initialized) {
-                        val dist = (change.position - gestureCenter).getDistance()
-                        if (dist > 35f) {
-                            // Сдвигаем центр круга перпендикулярно первому движению
-                            val perp = Offset(-dragAmount.y, dragAmount.x)
-                            val len = perp.getDistance().coerceAtLeast(1f)
-                            gestureCenter = change.position + (perp / len) * 60f
-                            initialized = true
-                        }
+                    val pos = change.position
+                    recentPoints.addLast(pos)
+                    if (recentPoints.size > 14) {
+                        recentPoints.removeFirst()
                     }
 
-                    if (initialized) {
-                        // Плавно подтягиваем центр, если пользователь рисует большой круг вокруг экрана
-                        val screenCenter = Offset(size.width / 2f, size.height / 2f)
-                        val activeCenter = Offset(
-                            x = gestureCenter.x * 0.5f + screenCenter.x * 0.5f,
-                            y = gestureCenter.y * 0.5f + screenCenter.y * 0.5f
-                        )
-                        val prevPos = change.position - dragAmount
-                        val prevAngle = atan2(prevPos.y - activeCenter.y, prevPos.x - activeCenter.x)
-                        val currAngle = atan2(change.position.y - activeCenter.y, change.position.x - activeCenter.x)
+                    if (recentPoints.size >= 4) {
+                        // Центр вращения = центр тяжести последних точек пальца
+                        var sumX = 0f
+                        var sumY = 0f
+                        for (p in recentPoints) {
+                            sumX += p.x
+                            sumY += p.y
+                        }
+                        val dynamicCenter = Offset(sumX / recentPoints.size, sumY / recentPoints.size)
+
+                        val prevPos = pos - dragAmount
+                        val prevAngle = atan2(prevPos.y - dynamicCenter.y, prevPos.x - dynamicCenter.x)
+                        val currAngle = atan2(pos.y - dynamicCenter.y, pos.x - dynamicCenter.x)
                         var delta = currAngle - prevAngle
                         if (delta > PI) delta -= (2 * PI).toFloat()
                         if (delta < -PI) delta += (2 * PI).toFloat()
+
                         rawScroll += delta * (slotsPerTurn / (2f * PI.toFloat()))
                     }
                 }
