@@ -320,18 +320,30 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
                     selected = !isSpiralMode,
                     onClick = { isSpiralMode = false }
                 )
-                ModeButton(
+                  ModeButton(
                     text = "Спираль (${items.size})",
                     selected = isSpiralMode,
                     onClick = { isSpiralMode = true }
                 )
             }
         }
+
+        if (showSettings) {
+            BgeSettingsDialog(
+                fontSizeSp = fontSizeSp,
+                onFontSizeChange = { newSize ->
+                    fontSizeSp = newSize
+                    prefs.fontSizeSp = newSize
+                },
+                onDismiss = { showSettings = false }
+            )
+        }
     }
 }
 
 @Composable
 fun ModeButton(text: String, selected: Boolean, onClick: () -> Unit) {
+
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(20.dp))
