@@ -482,7 +482,7 @@ fun SacRingModeView(
                     outerR = outerRadiusPx,
                     startAngleRad = centerAngle - angleStep / 2f,
                     sweepAngleRad = angleStep,
-                    isSelected = i == selectedIndex
+                    isSelected = i == selectedIndex,
                     gapDp = slotGapDp
                 )
             }
