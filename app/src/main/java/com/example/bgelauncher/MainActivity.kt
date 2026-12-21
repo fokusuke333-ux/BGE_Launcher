@@ -25,6 +25,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -258,9 +259,12 @@ fun DrawScope.drawRoundedSectorSlot(
     )
 }
 
-
 @Composable
 fun BGELauncherScreen(items: List<LauncherItem>) {
+    val context = LocalContext.current
+    val prefs = remember { LauncherPreferences(context) }
+    var fontSizeSp by remember { mutableIntStateOf(prefs.fontSizeSp) }
+    var showSettings by remember { mutableStateOf(false) }
     var isSpiralMode by remember { mutableStateOf(false) }
 
     Box(
@@ -271,14 +275,26 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
                     colors = listOf(Color(0xFF19353A), Color(0xFF0B1719))
                 )
             )
+            .pointerInput(Unit) {
+                var swipeDistance = 0f
+                detectVerticalDragGestures(
+                    onDragStart = { swipeDistance = 0f },
+                    onDragEnd = {
+                        if (swipeDistance < -120f) showSettings = true
+                    }
+                ) { _, dragAmount ->
+                    swipeDistance += dragAmount
+                }
+            }
     ) {
         if (items.isNotEmpty()) {
             if (isSpiralMode) {
-                SpiralModeView(items = items)
+                SpiralModeView(items = items, fontSizeSp = fontSizeSp)
             } else {
-                SacRingModeView(items = items.take(12))
+                SacRingModeView(items = items.take(12), fontSizeSp = fontSizeSp)
             }
         }
+
 
                 val batteryState = rememberBatteryState()
 
