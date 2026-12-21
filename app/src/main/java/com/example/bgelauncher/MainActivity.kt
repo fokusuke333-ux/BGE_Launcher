@@ -51,6 +51,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -471,7 +472,7 @@ fun SacRingModeView(items: List<LauncherItem>, fontSizeSp: Int = 14) {
         val current = items[selectedIndex]
         Column(
             modifier = Modifier
-                .size(132.dp)
+                .width(156.dp)
                 .clickable(
             interactionSource = remember { MutableInteractionSource() },
             indication = null
@@ -492,7 +493,7 @@ fun SacRingModeView(items: List<LauncherItem>, fontSizeSp: Int = 14) {
                 color = Color(0xFFE0F7FA),
                 fontSize = fontSizeSp.sp,
                 fontWeight = FontWeight.Bold,
-                maxLines = 1,
+                maxLines = 2,
                 textAlign = TextAlign.Center
             )
         }
