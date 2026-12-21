@@ -328,7 +328,28 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
             }
         }
 
+                // Зона свайпа вверх внизу экрана для открытия настроек
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(80.dp)
+                .pointerInput(Unit) {
+                    var swipeDistance = 0f
+                    detectVerticalDragGestures(
+                        onDragStart = { swipeDistance = 0f },
+                        onDragEnd = {
+                            if (swipeDistance < -60f) showSettings = true
+                        }
+                    ) { change, dragAmount ->
+                        change.consume()
+                        swipeDistance += dragAmount
+                    }
+                }
+        )
+
         if (showSettings) {
+
             BgeSettingsDialog(
                 fontSizeSp = fontSizeSp,
                 onFontSizeChange = { newSize ->
