@@ -46,12 +46,16 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.*
+
+val BgeFontFamily = FontFamily(Font(R.font.dyer_arts_and_crafts))
 
 data class LauncherItem(
     val label: String,
@@ -321,6 +325,7 @@ fun ModeButton(text: String, selected: Boolean, onClick: () -> Unit) {
     ) {
         Text(
             text = text,
+            fontFamily = BgeFontFamily,
             color = if (selected) Color(0xFFE0F7FA) else Color(0xFF83AEB3),
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold
@@ -434,6 +439,7 @@ fun SacRingModeView(items: List<LauncherItem>) {
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = current.label,
+                fontFamily = BgeFontFamily,
                 color = Color(0xFFE0F7FA),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
@@ -609,6 +615,7 @@ fun SpiralModeView(items: List<LauncherItem>) {
             )
             Text(
                 text = current.label,
+                fontFamily = BgeFontFamily,
                 color = Color(0xFFE0F7FA),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
