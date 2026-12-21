@@ -23,15 +23,15 @@ import kotlin.math.roundToInt
 class LauncherPreferences(context: Context) {
     private val prefs = context.getSharedPreferences("bge_launcher_prefs", Context.MODE_PRIVATE)
 
-    var fontScale: Float
-        get() = prefs.getFloat("font_scale", 1.0f)
-        set(value) = prefs.edit().putFloat("font_scale", value).apply()
+    var fontSizeSp: Int
+        get() = prefs.getInt("font_size_sp", 14)
+        set(value) = prefs.edit().putInt("font_size_sp", value).apply()
 }
 
 @Composable
 fun BgeSettingsDialog(
-    fontScale: Float,
-    onFontScaleChange: (Float) -> Unit,
+    fontSizeSp: Int,
+    onFontSizeChange: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
     Dialog(onDismissRequest = onDismiss) {
@@ -53,9 +53,8 @@ fun BgeSettingsDialog(
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                val pct = (fontScale * 100).roundToInt()
                 Text(
-                    text = "Размер шрифта: $pct%",
+                    text = "Размер шрифта: $fontSizeSp",
                     color = Color(0xFF83AEB3),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
@@ -65,14 +64,15 @@ fun BgeSettingsDialog(
                     text = "GOOGLE PLAY / Обновления",
                     fontFamily = BgeFontFamily,
                     color = Color(0xFFE8FF70),
-                    fontSize = (14f * fontScale).sp,
+                    fontSize = fontSizeSp.sp,
                     fontWeight = FontWeight.Bold
                 )
 
                 Slider(
-                    value = fontScale,
-                    onValueChange = onFontScaleChange,
-                    valueRange = 0.8f..1.6f,
+                    value = fontSizeSp.toFloat(),
+                    onValueChange = { onFontSizeChange(it.roundToInt()) },
+                    valueRange = 10f..24f,
+                    steps = 13,
                     colors = SliderDefaults.colors(
                         thumbColor = Color(0xFF9C88FF),
                         activeTrackColor = Color(0xFF9C88FF),
