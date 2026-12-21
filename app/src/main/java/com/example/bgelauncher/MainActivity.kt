@@ -524,4 +524,118 @@ fun SpiralModeView(items: List<LauncherItem>) {
         val innerRatio = 0.72f
         val sweepStep = (2f * PI.toFloat()) / slotsPerTurn
 
-        val fracOffset = sm
+           val fracOffset = smoothScroll + activeSlotIndex
+
+        Canvas(modifier = Modifier.size(380.dp)) {
+        
+
+            for (k in visibleSlots downTo -1) {
+                val pos = k + fracOffset
+                if (pos < -0.65f || pos > visibleSlots - 0.5f) continue
+
+                val turnProgress = pos / slotsPerTurn
+                val outerR = maxOuterR - turnProgress * turnDropPx
+                val innerR = outerR * innerRatio
+                if (innerR < minInnerR) continue
+
+                val fadeOut = when {
+                    pos < 0f -> (1f + pos / 0.65f).coerceIn(0f, 1f)
+                    pos > visibleSlots - 2.5f -> ((visibleSlots - 0.5f - pos) / 2f).coerceIn(0f, 1f)
+                    else -> 1f
+                }
+
+                val centerAngle = PI.toFloat() + pos * sweepStep
+                drawRoundedSectorSlot(
+                    center = center,
+                    innerR = innerR,
+                    outerR = outerR,
+                    startAngleRad = centerAngle - sweepStep / 2f,
+                    sweepAngleRad = sweepStep,
+                    isSelected = (k == 0 && abs(fracOffset) < 0.35f),
+                    alphaFactor = fadeOut
+                )
+            }
+
+            // Фиолетовая стрелка в пустом центре спирали
+            val activeInnerR = maxOuterR * innerRatio
+            val tipX = center.x - activeInnerR + 4.dp.toPx()
+            val pointerPath = Path().apply {
+                moveTo(tipX, center.y)
+                lineTo(tipX + 20.dp.toPx(), center.y - 11.dp.toPx())
+                lineTo(tipX + 20.dp.toPx(), center.y + 11.dp.toPx())
+                close()
+            }
+                drawPath(pointerPath, color = Color(0xFF9B87E8).copy(alpha = 0.9f))
+            drawPath(
+                pointerPath,
+                color = Color(0xFFB9A8FF),
+                style = Stroke(width = 3.dp.toPx(), join = StrokeJoin.Round)
+            )
+        }
+
+        // Иконки строятся по тем же самым переменным (turnDropPx, innerRatio, minInnerR)
+        for (k in visibleSlots downTo -1) {
+            val pos = k + fracOffset
+            if (pos < -0.65f || pos > visibleSlots - 0.5f) continue
+
+            val turnProgress = pos / slotsPerTurn
+            val outerR = maxOuterR - turnProgress * turnDropPx
+            val innerR = outerR * innerRatio
+            if (innerR < minInnerR) continue
+
+            val midR = (innerR + outerR) / 2f
+            val angle = PI.toFloat() + pos * sweepStep
+            val scale = (outerR / maxOuterR).coerceIn(0.32f, 1.05f)
+
+            val appIdx = (((activeSlotIndex + k) % total) + total) % total
+            val item = items[appIdx]
+
+            val x = (cos(angle) * midR).roundToInt()
+            val y = (sin(angle) * midR).roundToInt()
+
+            Box(
+                modifier = Modifier
+                    .offset { IntOffset(x, y) }
+                    .size((42 * scale).dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { item.onClick() },
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    bitmap = item.icon,
+                    contentDescription = item.label,
+                    modifier = Modifier.size((32 * scale).dp)
+                )
+            }
+        }
+
+        val current = items[selectedIndex]
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 48.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(Color(0xFF122629).copy(alpha = 0.95f))
+                .border(1.5.dp, Color(0xFF9C88FF), RoundedCornerShape(24.dp))
+                .clickable { current.onClick() }
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Image(
+                bitmap = current.icon,
+                contentDescription = current.label,
+                modifier = Modifier.size(32.dp)
+            )
+            Text(
+                text = current.label,
+                fontFamily = BgeFontFamily,
+                color = Color(0xFFE0F7FA),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
