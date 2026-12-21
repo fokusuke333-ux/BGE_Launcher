@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -186,7 +187,6 @@ fun BatteryHeartsBar(batteryState: BatteryState) {
     }
 }
 
-
 fun DrawScope.drawRoundedSectorSlot(
     center: Offset,
     innerR: Float,
@@ -197,7 +197,7 @@ fun DrawScope.drawRoundedSectorSlot(
     alphaFactor: Float = 1f
 ) {
     if (outerR <= innerR || alphaFactor <= 0.02f) return
-    val gap = 0.022f
+    val gap = 0.038f
     val a1 = startAngleRad + gap
     val a2 = startAngleRad + sweepAngleRad - gap
     if (a2 <= a1) return
@@ -205,7 +205,6 @@ fun DrawScope.drawRoundedSectorSlot(
     val startDeg = Math.toDegrees(a1.toDouble()).toFloat()
     val sweepDeg = Math.toDegrees((a2 - a1).toDouble()).toFloat()
 
-    // Внешняя и внутренняя границы — плавные дуги по кругу, боковые стенки — прямые по радиусу
     val path = Path().apply {
         moveTo(center.x + cos(a1) * outerR, center.y + sin(a1) * outerR)
         arcTo(
@@ -224,20 +223,37 @@ fun DrawScope.drawRoundedSectorSlot(
         close()
     }
 
+    // Полупрозрачная заливка (у выбранного сектора — лишь лёгкий сиреневый оттенок)
     val fillColor = if (isSelected) {
-        Color(0xFF8C7AE6).copy(alpha = 0.62f * alphaFactor)
+        Color(0xFF9C88FF).copy(alpha = 0.22f * alphaFactor)
     } else {
-        Color(0xFF1F3E44).copy(alpha = 0.72f * alphaFactor)
+        Color(0xFF28484E).copy(alpha = 0.45f * alphaFactor)
     }
+
+    // Толстая игровая рамка и мягкий ореол у выбранного сектора
     val borderColor = if (isSelected) {
-        Color(0xFFE0D8FF).copy(alpha = alphaFactor)
+        Color(0xFFD6C2FF).copy(alpha = 0.95f * alphaFactor)
     } else {
-        Color(0xFF538E96).copy(alpha = 0.65f * alphaFactor)
+        Color(0xFF6B9BA3).copy(alpha = 0.65f * alphaFactor)
     }
 
     drawPath(path, color = fillColor)
-    drawPath(path, color = borderColor, style = Stroke(width = if (isSelected) 2.5.dp.toPx() else 1.3.dp.toPx()))
+
+    if (isSelected) {
+        drawPath(
+            path,
+            color = Color(0xFF9C88FF).copy(alpha = 0.45f * alphaFactor),
+            style = Stroke(width = 6.dp.toPx())
+        )
+    }
+
+    drawPath(
+        path,
+        color = borderColor,
+        style = Stroke(width = if (isSelected) 3.5.dp.toPx() else 2.8.dp.toPx())
+    )
 }
+
 
 @Composable
 fun BGELauncherScreen(items: List<LauncherItem>) {
@@ -356,17 +372,21 @@ fun SacRingModeView(items: List<LauncherItem>) {
                 )
             }
 
-            val deg = Math.toDegrees(pointerAngle.toDouble()).toFloat()
+                    val deg = Math.toDegrees(pointerAngle.toDouble()).toFloat()
             rotate(degrees = deg) {
-                val arrowTip = innerRadiusPx - 6.dp.toPx()
+                val arrowTip = innerRadiusPx - 10.dp.toPx()
                 val path = Path().apply {
                     moveTo(center.x + arrowTip, center.y)
-                    lineTo(center.x + arrowTip - 22.dp.toPx(), center.y - 13.dp.toPx())
-                    lineTo(center.x + arrowTip - 22.dp.toPx(), center.y + 13.dp.toPx())
+                    lineTo(center.x + arrowTip - 20.dp.toPx(), center.y - 12.dp.toPx())
+                    lineTo(center.x + arrowTip - 20.dp.toPx(), center.y + 12.dp.toPx())
                     close()
                 }
-                drawPath(path, color = Color(0xFF9C88FF))
-                drawPath(path, color = Color(0xFFE0F7FA), style = Stroke(width = 1.5.dp.toPx()))
+                drawPath(path, color = Color(0xFF9B87E8).copy(alpha = 0.9f))
+                drawPath(
+                    path,
+                    color = Color(0xFFB9A8FF),
+                    style = Stroke(width = 3.dp.toPx(), join = StrokeJoin.Round)
+                )
             }
         }
 
@@ -523,8 +543,12 @@ fun SpiralModeView(items: List<LauncherItem>) {
                 lineTo(tipX + 20.dp.toPx(), center.y + 11.dp.toPx())
                 close()
             }
-            drawPath(pointerPath, color = Color(0xFF9C88FF))
-            drawPath(pointerPath, color = Color(0xFFE0F7FA), style = Stroke(width = 1.5.dp.toPx()))
+                drawPath(pointerPath, color = Color(0xFF9B87E8).copy(alpha = 0.9f))
+            drawPath(
+                pointerPath,
+                color = Color(0xFFB9A8FF),
+                style = Stroke(width = 3.dp.toPx(), join = StrokeJoin.Round)
+            )
         }
 
         // Иконки строятся по тем же самым переменным (turnDropPx, innerRatio, minInnerR)
