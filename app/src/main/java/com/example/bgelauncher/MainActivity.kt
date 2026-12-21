@@ -23,6 +23,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -60,6 +62,7 @@ import kotlin.math.*
 val BgeFontFamily = FontFamily(Font(R.font.dyer_arts_and_crafts))
 
 data class LauncherItem(
+    val id: String,
     val label: String,
     val icon: ImageBitmap,
     val onClick: () -> Unit
@@ -81,6 +84,7 @@ class MainActivity : ComponentActivity() {
         val sysIcon = drawableToImageBitmap(pm.defaultActivityIcon)
         list.add(
             LauncherItem(
+                id = "system_updates",
                 label = "Обновления",
                 icon = sysIcon,
                 onClick = { openSystemUpdates(this) }
@@ -98,6 +102,7 @@ class MainActivity : ComponentActivity() {
             val pkg = info.activityInfo.packageName
             list.add(
                 LauncherItem(
+                    id = pkg,
                     label = info.loadLabel(pm).toString(),
                     icon = drawableToImageBitmap(info.loadIcon(pm)),
                     onClick = {
@@ -265,8 +270,21 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
     val context = LocalContext.current
     val prefs = remember { LauncherPreferences(context) }
     var fontSizeSp by remember { mutableIntStateOf(prefs.fontSizeSp) }
+    var ringSlotCount by remember { mutableIntStateOf(prefs.ringSlotCount) }
+    var slotsVersion by remember { mutableIntStateOf(0) }
+    var editingSlotIndex by remember { mutableStateOf<Int?>(null) }
     var showSettings by remember { mutableStateOf(false) }
     var isSpiralMode by remember { mutableStateOf(false) }
+
+    val ringSlots = remember(items, ringSlotCount, slotsVersion) {
+        List(ringSlotCount) { idx ->
+            when (val savedId = prefs.getSlotPackage(idx)) {
+                null -> items.getOrNull(idx)
+                "" -> null
+                else -> items.find { it.id == savedId }
+            }
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -276,25 +294,19 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
                     colors = listOf(Color(0xFF19353A), Color(0xFF0B1719))
                 )
             )
-            .pointerInput(Unit) {
-                var swipeDistance = 0f
-                detectVerticalDragGestures(
-                    onDragStart = { swipeDistance = 0f },
-                    onDragEnd = {
-                        if (swipeDistance < -120f) showSettings = true
-                    }
-                ) { _, dragAmount ->
-                    swipeDistance += dragAmount
-                }
-            }
     ) {
         if (items.isNotEmpty()) {
             if (isSpiralMode) {
                 SpiralModeView(items = items, fontSizeSp = fontSizeSp)
             } else {
-                SacRingModeView(items = items.take(12), fontSizeSp = fontSizeSp)
+                SacRingModeView(
+                    slots = ringSlots,
+                    fontSizeSp = fontSizeSp,
+                    onSlotLongClick = { slotIdx -> editingSlotIndex = slotIdx }
+                )
             }
         }
+
 
 
                 val batteryState = rememberBatteryState()
@@ -349,17 +361,43 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
                 }
         )
 
-        if (showSettings) {
-
+            if (showSettings) {
             BgeSettingsDialog(
                 fontSizeSp = fontSizeSp,
                 onFontSizeChange = { newSize ->
                     fontSizeSp = newSize
                     prefs.fontSizeSp = newSize
                 },
+                ringSlotCount = ringSlotCount,
+                onRingSlotCountChange = { newCount ->
+                    ringSlotCount = newCount
+                    prefs.ringSlotCount = newCount
+                },
+                onResetSlots = {
+                    prefs.resetAllSlots()
+                    slotsVersion++
+                },
                 onDismiss = { showSettings = false }
             )
         }
+
+        editingSlotIndex?.let { slotIdx ->
+            SlotAppPickerDialog(
+                slotIndex = slotIdx,
+                allItems = items,
+                onSelectApp = { selectedItem ->
+                    prefs.setSlotPackage(slotIdx, selectedItem.id)
+                    slotsVersion++
+                    editingSlotIndex = null
+                },
+                onClearSlot = {
+                    prefs.setSlotPackage(slotIdx, "")
+                    slotsVersion++
+                    editingSlotIndex = null
+                },
+                onDismiss = { editingSlotIndex = null }
+            )
+        } 
     }
 }
 
@@ -383,12 +421,17 @@ fun ModeButton(text: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SacRingModeView(items: List<LauncherItem>, fontSizeSp: Int = 14) {
+fun SacRingModeView(
+    slots: List<LauncherItem?>,
+    fontSizeSp: Int = 14,
+    onSlotLongClick: (Int) -> Unit
+) {
     val density = LocalDensity.current
     var pointerAngle by remember { mutableFloatStateOf(-PI.toFloat() / 2f) }
 
-    val count = items.size
+    val count = slots.size.coerceAtLeast(1)
     val angleStep = (2 * PI / count).toFloat()
 
     val selectedIndex = remember(pointerAngle, count) {
@@ -413,8 +456,6 @@ fun SacRingModeView(items: List<LauncherItem>, fontSizeSp: Int = 14) {
         val midRadiusPx = (innerRadiusPx + outerRadiusPx) / 2f
 
         Canvas(modifier = Modifier.size(370.dp)) {
-    
-
             for (i in 0 until count) {
                 val centerAngle = i * angleStep
                 drawRoundedSectorSlot(
@@ -427,7 +468,7 @@ fun SacRingModeView(items: List<LauncherItem>, fontSizeSp: Int = 14) {
                 )
             }
 
-                    val deg = Math.toDegrees(pointerAngle.toDouble()).toFloat()
+            val deg = Math.toDegrees(pointerAngle.toDouble()).toFloat()
             rotate(degrees = deg) {
                 val arrowTip = innerRadiusPx - 10.dp.toPx()
                 val path = Path().apply {
@@ -445,7 +486,7 @@ fun SacRingModeView(items: List<LauncherItem>, fontSizeSp: Int = 14) {
             }
         }
 
-        items.forEachIndexed { index, item ->
+        slots.forEachIndexed { index, item ->
             val angle = index * angleStep
             val x = (cos(angle) * midRadiusPx).roundToInt()
             val y = (sin(angle) * midRadiusPx).roundToInt()
@@ -454,51 +495,58 @@ fun SacRingModeView(items: List<LauncherItem>, fontSizeSp: Int = 14) {
             Box(
                 modifier = Modifier
                     .offset { IntOffset(x, y) }
-                    .size(46.dp)
-                    .clickable(
+                    .size(48.dp)
+                    .combinedClickable(
                         interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) { item.onClick() },
+                        indication = null,
+                        onClick = { item?.onClick?.invoke() },
+                        onLongClick = { onSlotLongClick(index) }
+                    ),
                 contentAlignment = Alignment.Center
             ) {
-                Image(
-                    bitmap = item.icon,
-                    contentDescription = item.label,
-                    modifier = Modifier.size(if (isSelected) 38.dp else 32.dp)
-                )
+                if (item != null) {
+                    Image(
+                        bitmap = item.icon,
+                        contentDescription = item.label,
+                        modifier = Modifier.size(if (isSelected) 38.dp else 32.dp)
+                    )
+                }
             }
         }
 
-        val current = items[selectedIndex]
-        Column(
-            modifier = Modifier
-                .width(156.dp)
-                .clickable(
-            interactionSource = remember { MutableInteractionSource() },
-            indication = null
-        ) { current.onClick() }
-                .padding(10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Image(
-                bitmap = current.icon,
-                contentDescription = current.label,
-                modifier = Modifier.size(44.dp)
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = current.label,
-                fontFamily = BgeFontFamily,
-                color = Color(0xFFE0F7FA),
-                fontSize = fontSizeSp.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 2,
-                textAlign = TextAlign.Center
-            )
+        val current = slots.getOrNull(selectedIndex)
+        if (current != null) {
+            Column(
+                modifier = Modifier
+                    .width(156.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { current.onClick() }
+                    .padding(10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Image(
+                    bitmap = current.icon,
+                    contentDescription = current.label,
+                    modifier = Modifier.size(44.dp)
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = current.label,
+                    fontFamily = BgeFontFamily,
+                    color = Color(0xFFE0F7FA),
+                    fontSize = fontSizeSp.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }
+
 
 @Composable
 fun SpiralModeView(items: List<LauncherItem>, fontSizeSp: Int = 14) {
