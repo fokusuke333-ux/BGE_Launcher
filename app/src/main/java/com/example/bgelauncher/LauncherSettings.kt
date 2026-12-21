@@ -1,10 +1,13 @@
 package com.example.bgelauncher
 
 import android.content.Context
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -26,12 +29,40 @@ class LauncherPreferences(context: Context) {
     var fontSizeSp: Int
         get() = prefs.getInt("font_size_sp", 14)
         set(value) = prefs.edit().putInt("font_size_sp", value).apply()
+
+    var ringSlotCount: Int
+        get() = prefs.getInt("ring_slot_count", 12)
+        set(value) = prefs.edit().putInt("ring_slot_count", value.coerceIn(4, 16)).apply()
+
+    // Храним выбор для каждого слота: null = автозаполнение, "" = пустая ячейка, "pkg" = пакет приложения
+    fun getSlotPackage(index: Int): String? {
+        return if (prefs.contains("ring_slot_$index")) {
+            prefs.getString("ring_slot_$index", "")
+        } else {
+            null
+        }
+    }
+
+    fun setSlotPackage(index: Int, packageId: String) {
+        prefs.edit().putString("ring_slot_$index", packageId).apply()
+    }
+
+    fun resetAllSlots() {
+        val editor = prefs.edit()
+        for (i in 0 until 16) {
+            editor.remove("ring_slot_$i")
+        }
+        editor.apply()
+    }
 }
 
 @Composable
 fun BgeSettingsDialog(
     fontSizeSp: Int,
     onFontSizeChange: (Int) -> Unit,
+    ringSlotCount: Int,
+    onRingSlotCountChange: (Int) -> Unit,
+    onResetSlots: () -> Unit,
     onDismiss: () -> Unit
 ) {
     Dialog(onDismissRequest = onDismiss) {
@@ -52,14 +83,14 @@ fun BgeSettingsDialog(
                 fontWeight = FontWeight.Bold
             )
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // 1. Размер шрифта
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = "Размер шрифта: $fontSizeSp",
                     color = Color(0xFF83AEB3),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
                 )
-
                 Text(
                     text = "GOOGLE PLAY / Обновления",
                     fontFamily = BgeFontFamily,
@@ -67,7 +98,6 @@ fun BgeSettingsDialog(
                     fontSize = fontSizeSp.sp,
                     fontWeight = FontWeight.Bold
                 )
-
                 Slider(
                     value = fontSizeSp.toFloat(),
                     onValueChange = { onFontSizeChange(it.roundToInt()) },
@@ -81,21 +111,142 @@ fun BgeSettingsDialog(
                 )
             }
 
-            Box(
-                modifier = Modifier
-                    .align(Alignment.End)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFF2D6A73))
-                    .clickable { onDismiss() }
-                    .padding(horizontal = 20.dp, vertical = 10.dp)
-            ) {
+            // 2. Количество слотов в кольце
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "Готово",
-                    fontFamily = BgeFontFamily,
-                    color = Color(0xFFE0F7FA),
+                    text = "Слотов в кольце: $ringSlotCount",
+                    color = Color(0xFF83AEB3),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
                 )
+                Slider(
+                    value = ringSlotCount.toFloat(),
+                    onValueChange = { onRingSlotCountChange(it.roundToInt()) },
+                    valueRange = 4f..16f,
+                    steps = 11,
+                    colors = SliderDefaults.colors(
+                        thumbColor = Color(0xFF9C88FF),
+                        activeTrackColor = Color(0xFF9C88FF),
+                        inactiveTrackColor = Color(0xFF28484E)
+                    )
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFF28484E))
+                        .clickable { onResetSlots() }
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                ) {
+                    Text(
+                        text = "Сброс слотов",
+                        color = Color(0xFF83AEB3),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFF2D6A73))
+                        .clickable { onDismiss() }
+                        .padding(horizontal = 20.dp, vertical = 10.dp)
+                ) {
+                    Text(
+                        text = "Готово",
+                        fontFamily = BgeFontFamily,
+                        color = Color(0xFFE0F7FA),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SlotAppPickerDialog(
+    slotIndex: Int,
+    allItems: List<LauncherItem>,
+    onSelectApp: (LauncherItem) -> Unit,
+    onClearSlot: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 480.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(Color(0xFF102225))
+                .border(2.dp, Color(0xFF9C88FF), RoundedCornerShape(20.dp))
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "Ячейка #${slotIndex + 1}",
+                fontFamily = BgeFontFamily,
+                color = Color(0xFFE0F7FA),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            // Кнопка удаления значка (оставить пустой сектор)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF3A2332))
+                    .border(1.dp, Color(0xFF9C88FF), RoundedCornerShape(12.dp))
+                    .clickable { onClearSlot() }
+                    .padding(12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Очистить ячейку (удалить значок)",
+                    color = Color(0xFFE0D8FF),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            LazyColumn(
+                modifier = Modifier.weight(1f, fill = false),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                items(allItems) { item ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF1B363B))
+                            .clickable { onSelectApp(item) }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Image(
+                            bitmap = item.icon,
+                            contentDescription = item.label,
+                            modifier = Modifier.size(32.dp)
+                        )
+                        Text(
+                            text = item.label,
+                            fontFamily = BgeFontFamily,
+                            color = Color(0xFFE0F7FA),
+                            fontSize = 14.sp,
+                            maxLines = 1
+                        )
+                    }
+                }
             }
         }
     }
