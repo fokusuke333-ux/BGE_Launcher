@@ -173,7 +173,7 @@ fun rememberBatteryState(): BatteryState {
 
 @Composable
 fun BatteryHeartsBar(batteryState: BatteryState) {
-    val totalSteps = (batteryState.percentage / 5f).roundToInt().coerceIn(0, 20)
+    val totalSteps = ((batteryState.percentage + 4) / 5).coerceIn(0, 20)
     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         for (i in 0 until 10) {
             val fill = (totalSteps - i * 2).coerceIn(0, 2) / 2f
