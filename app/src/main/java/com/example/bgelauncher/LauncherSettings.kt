@@ -34,7 +34,10 @@ class LauncherPreferences(context: Context) {
         get() = prefs.getInt("ring_slot_count", 12)
         set(value) = prefs.edit().putInt("ring_slot_count", value.coerceIn(4, 16)).apply()
 
-    // Храним выбор для каждого слота: null = автозаполнение, "" = пустая ячейка, "pkg" = пакет приложения
+    var slotGapDp: Int
+        get() = prefs.getInt("slot_gap_dp", 7)
+        set(value) = prefs.edit().putInt("slot_gap_dp", value.coerceIn(0, 16)).apply()
+
     fun getSlotPackage(index: Int): String? {
         return if (prefs.contains("ring_slot_$index")) {
             prefs.getString("ring_slot_$index", "")
@@ -62,6 +65,8 @@ fun BgeSettingsDialog(
     onFontSizeChange: (Int) -> Unit,
     ringSlotCount: Int,
     onRingSlotCountChange: (Int) -> Unit,
+    slotGapDp: Int,
+    onSlotGapChange: (Int) -> Unit,
     onResetSlots: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -73,7 +78,7 @@ fun BgeSettingsDialog(
                 .background(Color(0xFF102225))
                 .border(2.dp, Color(0xFF4CA8B0), RoundedCornerShape(20.dp))
                 .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(
                 text = "Настройки S-A-C",
@@ -83,8 +88,7 @@ fun BgeSettingsDialog(
                 fontWeight = FontWeight.Bold
             )
 
-            // 1. Размер шрифта
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = "Размер шрифта: $fontSizeSp",
                     color = Color(0xFF83AEB3),
@@ -111,8 +115,7 @@ fun BgeSettingsDialog(
                 )
             }
 
-            // 2. Количество слотов в кольце
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = "Слотов в кольце: $ringSlotCount",
                     color = Color(0xFF83AEB3),
@@ -124,6 +127,26 @@ fun BgeSettingsDialog(
                     onValueChange = { onRingSlotCountChange(it.roundToInt()) },
                     valueRange = 4f..16f,
                     steps = 11,
+                    colors = SliderDefaults.colors(
+                        thumbColor = Color(0xFF9C88FF),
+                        activeTrackColor = Color(0xFF9C88FF),
+                        inactiveTrackColor = Color(0xFF28484E)
+                    )
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "Расстояние между слотами: $slotGapDp",
+                    color = Color(0xFF83AEB3),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Slider(
+                    value = slotGapDp.toFloat(),
+                    onValueChange = { onSlotGapChange(it.roundToInt()) },
+                    valueRange = 0f..16f,
+                    steps = 15,
                     colors = SliderDefaults.colors(
                         thumbColor = Color(0xFF9C88FF),
                         activeTrackColor = Color(0xFF9C88FF),
@@ -199,7 +222,6 @@ fun SlotAppPickerDialog(
                 fontWeight = FontWeight.Bold
             )
 
-            // Кнопка удаления значка (оставить пустой сектор)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
