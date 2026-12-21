@@ -12,8 +12,10 @@ android {
         applicationId = "com.example.bgelauncher"
         minSdk = 21
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        val tagVersion = System.getenv("GITHUB_REF_NAME")?.removePrefix("v")
+versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 2
+versionName = tagVersion ?: "1.2"
+        
     }
 
     signingConfigs {
