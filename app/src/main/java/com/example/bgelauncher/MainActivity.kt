@@ -571,10 +571,34 @@ fun SacRingModeView(
 
 
 @Composable
-fun SpiralModeView(items: List<LauncherItem>, fontSizeSp: Int = 14) {
+fun SpiralModeView(
+    items: List<LauncherItem>,
+    fontSizeSp: Int = 14,
+    voiceTargetIndex: Int? = null,
+    onVoiceNavigationConsumed: () -> Unit = {}
+) {
     val density = LocalDensity.current
     var rawScroll by remember { mutableFloatStateOf(0f) }
     var isDragging by remember { mutableStateOf(false) }
+
+    LaunchedEffect(voiceTargetIndex) {
+        val target = voiceTargetIndex ?: return@LaunchedEffect
+        val total = items.size
+        if (total > 0) {
+            val currentSlot = (-rawScroll).roundToInt()
+            val currentMod = ((currentSlot % total) + total) % total
+            var diff = target - currentMod
+            if (diff > total / 2) diff -= total
+            if (diff < -total / 2) diff += total
+
+            isDragging = false
+            rawScroll -= diff.toFloat()
+            delay(650)
+            items[target].onClick()
+        }
+        onVoiceNavigationConsumed()
+    }
+
 
     val targetScroll = if (isDragging) rawScroll else rawScroll.roundToInt().toFloat()
     val smoothScroll by animateFloatAsState(
