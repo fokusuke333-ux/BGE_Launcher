@@ -287,6 +287,7 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
     var editingSlotIndex by remember { mutableStateOf<Int?>(null) }
     var showSettings by remember { mutableStateOf(false) }
     var isSpiralMode by remember { mutableStateOf(false) }
+    var voiceTargetIndex by remember { mutableStateOf<Int?>(null) }
 
     val ringSlots = remember(items, ringSlotCount, slotsVersion) {
         List(ringSlotCount) { idx ->
