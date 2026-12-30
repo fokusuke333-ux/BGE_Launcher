@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.*
+import kotlinx.coroutines.delay
 
 val BgeFontFamily = FontFamily(Font(R.font.dyer_arts_and_crafts))
 
