@@ -308,9 +308,14 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
                 )
             )
     ) {
-        if (items.isNotEmpty()) {
+                if (items.isNotEmpty()) {
             if (isSpiralMode) {
-                SpiralModeView(items = items, fontSizeSp = fontSizeSp)
+                SpiralModeView(
+                    items = items,
+                    fontSizeSp = fontSizeSp,
+                    voiceTargetIndex = voiceTargetIndex,
+                    onVoiceNavigationConsumed = { voiceTargetIndex = null }
+                )
             } else {
                 SacRingModeView(
                     slots = ringSlots,
@@ -321,9 +326,7 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
             }
         }
 
-
-
-                val batteryState = rememberBatteryState()
+        val batteryState = rememberBatteryState()
 
         Column(
             modifier = Modifier
@@ -347,13 +350,23 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
                     selected = !isSpiralMode,
                     onClick = { isSpiralMode = false }
                 )
-                  ModeButton(
+                ModeButton(
                     text = "Спираль (${items.size})",
                     selected = isSpiralMode,
                     onClick = { isSpiralMode = true }
                 )
             }
+
+            // <-- ВОТ СЮДА ВСТАВЛЕНА ПАНЕЛЬ SECUNDO
+            SecundoTerminalBar(
+                items = items,
+                onAppFound = { index, _ ->
+                    isSpiralMode = true
+                    voiceTargetIndex = index
+                }
+            )
         }
+
 
                 // Зона свайпа вверх внизу экрана для открытия настроек
         Box(
