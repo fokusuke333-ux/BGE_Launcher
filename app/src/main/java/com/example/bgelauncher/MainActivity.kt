@@ -542,4 +542,474 @@ private fun DrawScope.drawSacDividerWithArrows(
     val gapInner = asin((halfGapPx / innerR).coerceIn(0f, 0.9f))
 
     val a1Out = startRad + gapOuter
-    val a2Out = s
+    val a2Out = startRad + sweepRad - gapOuter
+    val a1In = startRad + gapInner
+    val a2In = startRad + sweepRad - gapInner
+
+    val startDegOut = Math.toDegrees(a1Out.toDouble()).toFloat()
+    val sweepDegOut = Math.toDegrees((a2Out - a1Out).toDouble()).toFloat()
+    val startDegIn = Math.toDegrees(a1In.toDouble()).toFloat()
+    val sweepDegIn = Math.toDegrees((a2In - a1In).toDouble()).toFloat()
+
+    val path = Path().apply {
+        moveTo(center.x + cos(a1Out) * outerR, center.y + sin(a1Out) * outerR)
+        arcTo(
+            rect = Rect(center.x - outerR, center.y - outerR, center.x + outerR, center.y + outerR),
+            startAngleDegrees = startDegOut,
+            sweepAngleDegrees = sweepDegOut,
+            forceMoveTo = false
+        )
+        lineTo(center.x + cos(a2In) * innerR, center.y + sin(a2In) * innerR)
+        arcTo(
+            rect = Rect(center.x - innerR, center.y - innerR, center.x + innerR, center.y + innerR),
+            startAngleDegrees = startDegIn + sweepDegIn,
+            sweepAngleDegrees = -sweepDegIn,
+            forceMoveTo = false
+        )
+        close()
+    }
+
+    val fillColor = if (isSelected) Color(0xFF3E356B).copy(alpha = 0.85f) else Color(0xFF1A353A).copy(alpha = 0.75f)
+    val strokeColor = if (isSelected) Color(0xFFB9A8FF) else Color(0xFF5A8A92).copy(alpha = 0.75f)
+    val arrowColor = if (isSelected) Color(0xFFE8FF70) else Color(0xFF7FAEB5)
+
+    drawPath(path, color = fillColor)
+    drawPath(path, color = strokeColor, style = Stroke(width = if (isSelected) 2.8.dp.toPx() else 2.dp.toPx()))
+
+    val midR = (innerR + outerR) / 2f
+    val boxH = outerR - innerR
+    rotate(degrees = centerAngleDeg + 90f, pivot = center) {
+        val boxCenterY = center.y - midR
+        val arrowW = 10.dp.toPx()
+        val arrowHalfH = 7.5.dp.toPx()
+        val verticalOffset = boxH * 0.17f
+        val horizontalShift = 1.5.dp.toPx()
+
+        val topRightArrow = Path().apply {
+            moveTo(center.x + arrowW / 2f + horizontalShift, boxCenterY - verticalOffset)
+            lineTo(center.x - arrowW / 2f + horizontalShift, boxCenterY - verticalOffset - arrowHalfH)
+            lineTo(center.x - arrowW / 2f + horizontalShift, boxCenterY - verticalOffset + arrowHalfH)
+            close()
+        }
+
+        val bottomLeftArrow = Path().apply {
+            moveTo(center.x - arrowW / 2f - horizontalShift, boxCenterY + verticalOffset)
+            lineTo(center.x + arrowW / 2f - horizontalShift, boxCenterY + verticalOffset - arrowHalfH)
+            lineTo(center.x + arrowW / 2f - horizontalShift, boxCenterY + verticalOffset + arrowHalfH)
+            close()
+        }
+
+        drawPath(topRightArrow, color = arrowColor)
+        drawPath(bottomLeftArrow, color = arrowColor)
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun SacRingModeView(
+    slots: List<LauncherItem?>,
+    allItems: List<LauncherItem> = emptyList(),
+    fontSizeSp: Int = 14,
+    slotGapDp: Int = 5,
+    onSlotLongClick: (Int) -> Unit
+) {
+    val density = LocalDensity.current
+    var pointerAngle by remember { mutableFloatStateOf(Math.toRadians(-67.5).toFloat()) }
+    var rightPageIndex by remember { mutableIntStateOf(0) }
+
+    val maxSlotsPerPage = 13
+    val pagedSource = remember(allItems) {
+        allItems.filter { !it.id.startsWith("sys_") }
+    }
+    val extraPages = if (pagedSource.isEmpty()) 0 else (pagedSource.size + 6) / 7
+    val totalRightPages = (1 + extraPages).coerceAtLeast(1)
+    val safeRightPage = rightPageIndex.coerceIn(0, totalRightPages - 1)
+
+    val visibleSlots = remember(slots, pagedSource, safeRightPage) {
+        List(maxSlotsPerPage) { idx ->
+            if (idx < 7 && safeRightPage > 0) {
+                val appIdx = (safeRightPage - 1) * 7 + idx
+                pagedSource.getOrNull(appIdx)
+            } else {
+                slots.getOrNull(idx)
+            }
+        }
+    }
+
+    val slotAngles = remember { calculateSacSlotAngles() }
+    val regularSweepRad = Math.toRadians(22.5).toFloat()
+
+    val selectedIndex = remember(pointerAngle, slotAngles) {
+        slotAngles.indices.minByOrNull { idx ->
+            var diff = (pointerAngle - slotAngles[idx]) % (2f * PI.toFloat())
+            if (diff > PI.toFloat()) diff -= 2f * PI.toFloat()
+            if (diff < -PI.toFloat()) diff += 2f * PI.toFloat()
+            abs(diff)
+        } ?: 0
+    }
+
+    val pointerDeg = Math.toDegrees(pointerAngle.toDouble()).toFloat()
+    val isTopArrowSelected = pointerDeg in -102f..-78.75f
+    val isBottomArrowSelected = pointerDeg in 78.75f..102f
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(Unit) {
+                detectDragGestures { change, _ ->
+                    change.consume()
+                    val center = Offset(size.width / 2f, size.height / 2f)
+                    pointerAngle = atan2(change.position.y - center.y, change.position.x - center.x)
+                }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        val innerRadiusPx = with(density) { 114.dp.toPx() }
+        val outerRadiusPx = with(density) { 158.dp.toPx() }
+        val midRadiusPx = (innerRadiusPx + outerRadiusPx) / 2f
+
+        Canvas(modifier = Modifier.size(370.dp)) {
+            slotAngles.forEachIndexed { i, centerAngle ->
+                drawRoundedSectorSlot(
+                    center = center,
+                    innerR = innerRadiusPx,
+                    outerR = outerRadiusPx,
+                    startAngleRad = centerAngle - regularSweepRad / 2f,
+                    sweepAngleRad = regularSweepRad,
+                    isSelected = i == selectedIndex && !isTopArrowSelected && !isBottomArrowSelected,
+                    gapDp = slotGapDp
+                )
+            }
+
+            drawSacDividerWithArrows(center, innerRadiusPx, outerRadiusPx, -90f, 11.25f, isTopArrowSelected, slotGapDp)
+            drawSacDividerWithArrows(center, innerRadiusPx, outerRadiusPx, 78.75f, 11.25f, isBottomArrowSelected, slotGapDp)
+
+            val deg = Math.toDegrees(pointerAngle.toDouble()).toFloat()
+            rotate(degrees = deg) {
+                val arrowTip = innerRadiusPx - 10.dp.toPx()
+                val path = Path().apply {
+                    moveTo(center.x + arrowTip, center.y)
+                    lineTo(center.x + arrowTip - 20.dp.toPx(), center.y - 12.dp.toPx())
+                    lineTo(center.x + arrowTip - 20.dp.toPx(), center.y + 12.dp.toPx())
+                    close()
+                }
+                drawPath(path, color = Color(0xFF9B87E8).copy(alpha = 0.9f))
+                drawPath(
+                    path,
+                    color = Color(0xFFB9A8FF),
+                    style = Stroke(width = 3.dp.toPx(), join = StrokeJoin.Round)
+                )
+            }
+        }
+
+        // Верхняя стрелка (▶) — следующие 7 приложений + подсветка
+        Box(
+            modifier = Modifier
+                .offset(x = 14.dp, y = (-136).dp)
+                .size(width = 52.dp, height = 56.dp)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) {
+                    pointerAngle = Math.toRadians(-84.5).toFloat()
+                    rightPageIndex = (safeRightPage + 1) % totalRightPages
+                }
+        )
+
+        // Нижняя стрелка (◀) — предыдущие 7 приложений + подсветка
+        Box(
+            modifier = Modifier
+                .offset(x = 14.dp, y = 136.dp)
+                .size(width = 52.dp, height = 56.dp)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) {
+                    pointerAngle = Math.toRadians(84.5).toFloat()
+                    rightPageIndex = (safeRightPage - 1 + totalRightPages) % totalRightPages
+                }
+        )
+
+        visibleSlots.forEachIndexed { index, item ->
+            val angle = slotAngles[index]
+            val x = (cos(angle) * midRadiusPx).roundToInt()
+            val y = (sin(angle) * midRadiusPx).roundToInt()
+            val isSelected = index == selectedIndex && !isTopArrowSelected && !isBottomArrowSelected
+
+            Box(
+                modifier = Modifier
+                    .offset { IntOffset(x, y) }
+                    .size(44.dp)
+                    .combinedClickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = { item?.onClick?.invoke() },
+                        onLongClick = { onSlotLongClick(index) }
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                if (item != null) {
+                    Image(
+                        bitmap = item.icon,
+                        contentDescription = item.label,
+                        modifier = Modifier.size(if (isSelected) 36.dp else 30.dp)
+                    )
+                }
+            }
+        }
+
+        val current = visibleSlots.getOrNull(selectedIndex)
+        if (current != null && !isTopArrowSelected && !isBottomArrowSelected) {
+            Column(
+                modifier = Modifier
+                    .width(160.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { current.onClick() }
+                    .padding(10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Image(
+                    bitmap = current.icon,
+                    contentDescription = current.label,
+                    modifier = Modifier.size(44.dp)
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = current.label,
+                    fontFamily = BgeFontFamily,
+                    color = Color(0xFFE0F7FA),
+                    fontSize = fontSizeSp.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+
+@Composable
+fun SpiralModeView(
+    items: List<LauncherItem>,
+    fontSizeSp: Int = 14,
+    voiceTargetIndex: Int? = null,
+    onVoiceNavigationConsumed: () -> Unit = {}
+) {
+    val density = LocalDensity.current
+    var rawScroll by remember { mutableFloatStateOf(0f) }
+    var isDragging by remember { mutableStateOf(false) }
+
+    LaunchedEffect(voiceTargetIndex) {
+        val target = voiceTargetIndex ?: return@LaunchedEffect
+        val total = items.size
+        if (total > 0) {
+            val currentSlot = (-rawScroll).roundToInt()
+            val currentMod = ((currentSlot % total) + total) % total
+            var diff = target - currentMod
+            if (diff > total / 2) diff -= total
+            if (diff < -total / 2) diff += total
+
+            isDragging = false
+            rawScroll -= diff.toFloat()
+            delay(650)
+            items[target].onClick()
+        }
+        onVoiceNavigationConsumed()
+    }
+
+
+    val targetScroll = if (isDragging) rawScroll else rawScroll.roundToInt().toFloat()
+    val smoothScroll by animateFloatAsState(
+        targetValue = targetScroll,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioLowBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "spiral_scroll"
+    )
+
+    val total = items.size
+    if (total == 0) return
+    val slotsPerTurn = 11f
+    val visibleSlots = 13
+
+    val activeSlotIndex = (-smoothScroll).roundToInt()
+    val selectedIndex = ((activeSlotIndex % total) + total) % total
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+               .pointerInput(Unit) {
+                val recentPoints = ArrayDeque<Offset>()
+                detectDragGestures(
+                    onDragStart = { startPos ->
+                        isDragging = true
+                        recentPoints.clear()
+                        recentPoints.addLast(startPos)
+                    },
+                    onDragEnd = {
+                        rawScroll = rawScroll.roundToInt().toFloat()
+                        isDragging = false
+                    },
+                    onDragCancel = {
+                        rawScroll = rawScroll.roundToInt().toFloat()
+                        isDragging = false
+                    }
+                ) { change, dragAmount ->
+                    change.consume()
+                    val pos = change.position
+                    recentPoints.addLast(pos)
+                    if (recentPoints.size > 14) {
+                        recentPoints.removeFirst()
+                    }
+
+                    if (recentPoints.size >= 4) {
+                        // Центр вращения = центр тяжести последних точек пальца
+                        var sumX = 0f
+                        var sumY = 0f
+                        for (p in recentPoints) {
+                            sumX += p.x
+                            sumY += p.y
+                        }
+                        val dynamicCenter = Offset(sumX / recentPoints.size, sumY / recentPoints.size)
+
+                        val prevPos = pos - dragAmount
+                        val prevAngle = atan2(prevPos.y - dynamicCenter.y, prevPos.x - dynamicCenter.x)
+                        val currAngle = atan2(pos.y - dynamicCenter.y, pos.x - dynamicCenter.x)
+                        var delta = currAngle - prevAngle
+                        if (delta > PI) delta -= (2 * PI).toFloat()
+                        if (delta < -PI) delta += (2 * PI).toFloat()
+
+                        rawScroll += delta * (slotsPerTurn / (2f * PI.toFloat()))
+                    }
+                }
+            }
+,
+        contentAlignment = Alignment.Center
+    ) {
+        // Общие параметры для ячеек и иконок — резкое сужение к центру, как в игре
+        val maxOuterR = with(density) { 174.dp.toPx() }
+        val turnDropPx = with(density) { 105.dp.toPx() }
+        val minInnerR = with(density) { 32.dp.toPx() }
+        val innerRatio = 0.72f
+        val sweepStep = (2f * PI.toFloat()) / slotsPerTurn
+
+           val fracOffset = smoothScroll + activeSlotIndex
+
+        Canvas(modifier = Modifier.size(380.dp)) {
+        
+
+            for (k in visibleSlots downTo -1) {
+                val pos = k + fracOffset
+                if (pos < -0.65f || pos > visibleSlots - 0.5f) continue
+
+                val turnProgress = pos / slotsPerTurn
+                val outerR = maxOuterR - turnProgress * turnDropPx
+                val innerR = outerR * innerRatio
+                if (innerR < minInnerR) continue
+
+                val fadeOut = when {
+                    pos < 0f -> (1f + pos / 0.65f).coerceIn(0f, 1f)
+                    pos > visibleSlots - 2.5f -> ((visibleSlots - 0.5f - pos) / 2f).coerceIn(0f, 1f)
+                    else -> 1f
+                }
+
+                val centerAngle = PI.toFloat() + pos * sweepStep
+                drawRoundedSectorSlot(
+                    center = center,
+                    innerR = innerR,
+                    outerR = outerR,
+                    startAngleRad = centerAngle - sweepStep / 2f,
+                    sweepAngleRad = sweepStep,
+                    isSelected = (k == 0 && abs(fracOffset) < 0.35f),
+                    alphaFactor = fadeOut
+                )
+            }
+
+            // Фиолетовая стрелка в пустом центре спирали
+            val activeInnerR = maxOuterR * innerRatio
+            val tipX = center.x - activeInnerR + 4.dp.toPx()
+            val pointerPath = Path().apply {
+                moveTo(tipX, center.y)
+                lineTo(tipX + 20.dp.toPx(), center.y - 11.dp.toPx())
+                lineTo(tipX + 20.dp.toPx(), center.y + 11.dp.toPx())
+                close()
+            }
+                drawPath(pointerPath, color = Color(0xFF9B87E8).copy(alpha = 0.9f))
+            drawPath(
+                pointerPath,
+                color = Color(0xFFB9A8FF),
+                style = Stroke(width = 3.dp.toPx(), join = StrokeJoin.Round)
+            )
+        }
+
+        // Иконки строятся по тем же самым переменным (turnDropPx, innerRatio, minInnerR)
+        for (k in visibleSlots downTo -1) {
+            val pos = k + fracOffset
+            if (pos < -0.65f || pos > visibleSlots - 0.5f) continue
+
+            val turnProgress = pos / slotsPerTurn
+            val outerR = maxOuterR - turnProgress * turnDropPx
+            val innerR = outerR * innerRatio
+            if (innerR < minInnerR) continue
+
+            val midR = (innerR + outerR) / 2f
+            val angle = PI.toFloat() + pos * sweepStep
+            val scale = (outerR / maxOuterR).coerceIn(0.32f, 1.05f)
+
+            val appIdx = (((activeSlotIndex + k) % total) + total) % total
+            val item = items[appIdx]
+
+            val x = (cos(angle) * midR).roundToInt()
+            val y = (sin(angle) * midR).roundToInt()
+
+            Box(
+                modifier = Modifier
+                    .offset { IntOffset(x, y) }
+                    .size((42 * scale).dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { item.onClick() },
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    bitmap = item.icon,
+                    contentDescription = item.label,
+                    modifier = Modifier.size((32 * scale).dp)
+                )
+            }
+        }
+
+        val current = items[selectedIndex]
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 74.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(Color(0xFF122629).copy(alpha = 0.95f))
+                .border(1.5.dp, Color(0xFF9C88FF), RoundedCornerShape(24.dp))
+                .clickable { current.onClick() }
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Image(
+                bitmap = current.icon,
+                contentDescription = current.label,
+                modifier = Modifier.size(30.dp)
+            )
+            Text(
+                text = current.label,
+                fontFamily = BgeFontFamily,
+                color = Color(0xFFE0F7FA),
+                fontSize = fontSizeSp.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
