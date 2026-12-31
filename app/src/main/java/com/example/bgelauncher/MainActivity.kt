@@ -513,27 +513,29 @@ private fun DrawScope.drawSacDividerWithArrows(
     drawPath(path, color = Color(0xFF1A353A).copy(alpha = 0.75f))
     drawPath(path, color = Color(0xFF5A8A92).copy(alpha = 0.75f), style = Stroke(width = 2.dp.toPx()))
 
-    val midR = (innerR + outerR) / 2f
+        val midR = (innerR + outerR) / 2f
     val boxH = outerR - innerR
     rotate(degrees = centerAngleDeg + 90f, pivot = center) {
         val boxCenterY = center.y - midR
-        val arrowW = 11.dp.toPx()
-        val arrowHalfH = 8.dp.toPx()
-        val verticalOffset = boxH * 0.21f
+        val arrowW = 10.dp.toPx()
+        val arrowHalfH = 7.5.dp.toPx()
+        // Сближаем стрелки почти вплотную и слегка сдвигаем по горизонтали (верхнюю вправо, нижнюю влево)
+        val verticalOffset = boxH * 0.17f
+        val horizontalShift = 1.5.dp.toPx()
 
-        // Верхняя стрелка смотрит ВПРАВО (▶)
+        // Верхняя стрелка (▶) — чуть правее
         val topRightArrow = Path().apply {
-            moveTo(center.x + arrowW / 2f, boxCenterY - verticalOffset)
-            lineTo(center.x - arrowW / 2f, boxCenterY - verticalOffset - arrowHalfH)
-            lineTo(center.x - arrowW / 2f, boxCenterY - verticalOffset + arrowHalfH)
+            moveTo(center.x + arrowW / 2f + horizontalShift, boxCenterY - verticalOffset)
+            lineTo(center.x - arrowW / 2f + horizontalShift, boxCenterY - verticalOffset - arrowHalfH)
+            lineTo(center.x - arrowW / 2f + horizontalShift, boxCenterY - verticalOffset + arrowHalfH)
             close()
         }
 
-        // Нижняя стрелка смотрит ВЛЕВО (◀)
+        // Нижняя стрелка (◀) — чуть левее
         val bottomLeftArrow = Path().apply {
-            moveTo(center.x - arrowW / 2f, boxCenterY + verticalOffset)
-            lineTo(center.x + arrowW / 2f, boxCenterY + verticalOffset - arrowHalfH)
-            lineTo(center.x + arrowW / 2f, boxCenterY + verticalOffset + arrowHalfH)
+            moveTo(center.x - arrowW / 2f - horizontalShift, boxCenterY + verticalOffset)
+            lineTo(center.x + arrowW / 2f - horizontalShift, boxCenterY + verticalOffset - arrowHalfH)
+            lineTo(center.x + arrowW / 2f - horizontalShift, boxCenterY + verticalOffset + arrowHalfH)
             close()
         }
 
@@ -588,9 +590,10 @@ fun SacRingModeView(
         contentAlignment = Alignment.Center
     ) {
         // Квадратная пропорция 1:1 при 22.5° (толщина 54dp ≈ длина дуги 54.6dp)
-        val innerRadiusPx = with(density) { 112.dp.toPx() }
-        val outerRadiusPx = with(density) { 166.dp.toPx() }
+        val innerRadiusPx = with(density) { 114.dp.toPx() }
+        val outerRadiusPx = with(density) { 158.dp.toPx() }
         val midRadiusPx = (innerRadiusPx + outerRadiusPx) / 2f
+        
 
         Canvas(modifier = Modifier.size(370.dp)) {
             // 13 обычных квадратных мест по 22.5°
