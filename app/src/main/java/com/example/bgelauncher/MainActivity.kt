@@ -476,6 +476,7 @@ private fun DrawScope.drawSacDividerWithArrows(
     outerR: Float,
     startAngleDeg: Float,
     sweepAngleDeg: Float,
+    isSelected: Boolean = false,
     gapDp: Int = 5
 ) {
     val sweepRad = Math.toRadians(sweepAngleDeg.toDouble()).toFloat()
@@ -514,20 +515,22 @@ private fun DrawScope.drawSacDividerWithArrows(
         close()
     }
 
-    drawPath(path, color = Color(0xFF1A353A).copy(alpha = 0.75f))
-    drawPath(path, color = Color(0xFF5A8A92).copy(alpha = 0.75f), style = Stroke(width = 2.dp.toPx()))
+    val fillColor = if (isSelected) Color(0xFF3E356B).copy(alpha = 0.85f) else Color(0xFF1A353A).copy(alpha = 0.75f)
+    val strokeColor = if (isSelected) Color(0xFFB9A8FF) else Color(0xFF5A8A92).copy(alpha = 0.75f)
+    val arrowColor = if (isSelected) Color(0xFFE8FF70) else Color(0xFF7FAEB5)
 
-        val midR = (innerR + outerR) / 2f
+    drawPath(path, color = fillColor)
+    drawPath(path, color = strokeColor, style = Stroke(width = if (isSelected) 2.8.dp.toPx() else 2.dp.toPx()))
+
+    val midR = (innerR + outerR) / 2f
     val boxH = outerR - innerR
     rotate(degrees = centerAngleDeg + 90f, pivot = center) {
         val boxCenterY = center.y - midR
         val arrowW = 10.dp.toPx()
         val arrowHalfH = 7.5.dp.toPx()
-        // Сближаем стрелки почти вплотную и слегка сдвигаем по горизонтали (верхнюю вправо, нижнюю влево)
         val verticalOffset = boxH * 0.17f
         val horizontalShift = 1.5.dp.toPx()
 
-        // Верхняя стрелка (▶) — чуть правее
         val topRightArrow = Path().apply {
             moveTo(center.x + arrowW / 2f + horizontalShift, boxCenterY - verticalOffset)
             lineTo(center.x - arrowW / 2f + horizontalShift, boxCenterY - verticalOffset - arrowHalfH)
@@ -535,7 +538,6 @@ private fun DrawScope.drawSacDividerWithArrows(
             close()
         }
 
-        // Нижняя стрелка (◀) — чуть левее
         val bottomLeftArrow = Path().apply {
             moveTo(center.x - arrowW / 2f - horizontalShift, boxCenterY + verticalOffset)
             lineTo(center.x + arrowW / 2f - horizontalShift, boxCenterY + verticalOffset - arrowHalfH)
@@ -543,8 +545,8 @@ private fun DrawScope.drawSacDividerWithArrows(
             close()
         }
 
-        drawPath(topRightArrow, color = Color(0xFF7FAEB5))
-        drawPath(bottomLeftArrow, color = Color(0xFF7FAEB5))
+        drawPath(topRightArrow, color = arrowColor)
+        drawPath(bottomLeftArrow, color = arrowColor)
     }
 }
 
@@ -591,10 +593,11 @@ fun SacRingModeView(
             abs(diff)
         } ?: 0
     }
+
     val pointerDeg = Math.toDegrees(pointerAngle.toDouble()).toFloat()
     val isTopArrowSelected = pointerDeg in -102f..-78.75f
     val isBottomArrowSelected = pointerDeg in 78.75f..102f
-    
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -619,13 +622,13 @@ fun SacRingModeView(
                     outerR = outerRadiusPx,
                     startAngleRad = centerAngle - regularSweepRad / 2f,
                     sweepAngleRad = regularSweepRad,
-                    isSelected = i == selectedIndex,
+                    isSelected = i == selectedIndex && !isTopArrowSelected && !isBottomArrowSelected,
                     gapDp = slotGapDp
                 )
             }
 
-            drawSacDividerWithArrows(center, innerRadiusPx, outerRadiusPx, -90f, 11.25f, slotGapDp)
-            drawSacDividerWithArrows(center, innerRadiusPx, outerRadiusPx, 78.75f, 11.25f, slotGapDp)
+            drawSacDividerWithArrows(center, innerRadiusPx, outerRadiusPx, -90f, 11.25f, isTopArrowSelected, slotGapDp)
+            drawSacDividerWithArrows(center, innerRadiusPx, outerRadiusPx, 78.75f, 11.25f, isBottomArrowSelected, slotGapDp)
 
             val deg = Math.toDegrees(pointerAngle.toDouble()).toFloat()
             rotate(degrees = deg) {
@@ -645,7 +648,7 @@ fun SacRingModeView(
             }
         }
 
-        // Верхняя стрелка (▶) — следующие 7 приложений
+        // Верхняя стрелка (▶) — следующие 7 приложений + подсветка
         Box(
             modifier = Modifier
                 .offset(x = 14.dp, y = (-136).dp)
@@ -654,11 +657,12 @@ fun SacRingModeView(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
                 ) {
+                    pointerAngle = Math.toRadians(-84.5).toFloat()
                     rightPageIndex = (safeRightPage + 1) % totalRightPages
                 }
         )
 
-        // Нижняя стрелка (◀) — предыдущие 7 приложений
+        // Нижняя стрелка (◀) — предыдущие 7 приложений + подсветка
         Box(
             modifier = Modifier
                 .offset(x = 14.dp, y = 136.dp)
@@ -667,6 +671,7 @@ fun SacRingModeView(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
                 ) {
+                    pointerAngle = Math.toRadians(84.5).toFloat()
                     rightPageIndex = (safeRightPage - 1 + totalRightPages) % totalRightPages
                 }
         )
@@ -675,7 +680,7 @@ fun SacRingModeView(
             val angle = slotAngles[index]
             val x = (cos(angle) * midRadiusPx).roundToInt()
             val y = (sin(angle) * midRadiusPx).roundToInt()
-            val isSelected = index == selectedIndex
+            val isSelected = index == selectedIndex && !isTopArrowSelected && !isBottomArrowSelected
 
             Box(
                 modifier = Modifier
@@ -700,7 +705,7 @@ fun SacRingModeView(
         }
 
         val current = visibleSlots.getOrNull(selectedIndex)
-        if (current != null) {
+        if (current != null && !isTopArrowSelected && !isBottomArrowSelected) {
             Column(
                 modifier = Modifier
                     .width(160.dp)
@@ -731,7 +736,6 @@ fun SacRingModeView(
         }
     }
 }
-
 
 
 @Composable
