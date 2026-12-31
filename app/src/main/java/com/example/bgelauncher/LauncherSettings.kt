@@ -48,7 +48,7 @@ class LauncherPreferences(context: Context) {
 
     fun resetAllSlots() {
         val editor = prefs.edit()
-        for (i in 0 until 16) {
+        for (i in 0 until 13) {
             editor.remove("ring_slot_$i")
         }
         editor.apply()
