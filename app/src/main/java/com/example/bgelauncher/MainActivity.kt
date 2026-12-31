@@ -282,16 +282,15 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
     val context = LocalContext.current
     val prefs = remember { LauncherPreferences(context) }
     var fontSizeSp by remember { mutableIntStateOf(prefs.fontSizeSp) }
-    var ringSlotCount by remember { mutableIntStateOf(prefs.ringSlotCount) }
     var slotGapDp by remember { mutableIntStateOf(prefs.slotGapDp) }
     var slotsVersion by remember { mutableIntStateOf(0) }
     var editingSlotIndex by remember { mutableStateOf<Int?>(null) }
     var showSettings by remember { mutableStateOf(false) }
     var isSpiralMode by remember { mutableStateOf(false) }
     var voiceTargetIndex by remember { mutableStateOf<Int?>(null) }
-
-    val ringSlots = remember(items, ringSlotCount, slotsVersion) {
-        List(ringSlotCount) { idx ->
+    val ringSlots = remember(items, slotsVersion) {
+    
+        List(13) { idx ->
             when (val savedId = prefs.getSlotPackage(idx)) {
                 null -> items.getOrNull(idx)
                 "" -> null
@@ -397,11 +396,6 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
         onFontSizeChange = { newSize ->
             fontSizeSp = newSize
             prefs.fontSizeSp = newSize
-        },
-        ringSlotCount = ringSlotCount,
-        onRingSlotCountChange = { newCount ->
-            ringSlotCount = newCount
-            prefs.ringSlotCount = newCount
         },
         slotGapDp = slotGapDp,
         onSlotGapChange = { newGap ->
