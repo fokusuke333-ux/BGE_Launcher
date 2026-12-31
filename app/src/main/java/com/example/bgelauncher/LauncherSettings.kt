@@ -30,10 +30,6 @@ class LauncherPreferences(context: Context) {
         get() = prefs.getInt("font_size_sp", 14)
         set(value) = prefs.edit().putInt("font_size_sp", value).apply()
 
-    var ringSlotCount: Int
-        get() = 13
-        set(_) {}
-
     var slotGapDp: Int
         get() = prefs.getInt("slot_gap_dp", 5)
         set(value) = prefs.edit().putInt("slot_gap_dp", value.coerceIn(0, 16)).apply()
@@ -63,8 +59,6 @@ class LauncherPreferences(context: Context) {
 fun BgeSettingsDialog(
     fontSizeSp: Int,
     onFontSizeChange: (Int) -> Unit,
-    ringSlotCount: Int,
-    onRingSlotCountChange: (Int) -> Unit,
     slotGapDp: Int,
     onSlotGapChange: (Int) -> Unit,
     onResetSlots: () -> Unit,
