@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -75,11 +76,17 @@ data class LauncherItem(
 class MainActivity : ComponentActivity() {
     private var reloadTrigger by mutableIntStateOf(0)
     private var homeTrigger by mutableIntStateOf(0)
+    private var isWindowFocused by mutableStateOf(true)
 
     private val packageReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             reloadTrigger++
         }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        isWindowFocused = hasFocus
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -109,7 +116,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            BGELauncherScreen(items = items, homeTrigger = homeTrigger)
+            BGELauncherScreen(
+                items = items,
+                homeTrigger = homeTrigger,
+                isWindowFocused = isWindowFocused
+            )
         }
     }
 
@@ -332,7 +343,12 @@ fun DrawScope.drawRoundedSectorSlot(
 }
 
 @Composable
-fun BGELauncherScreen(items: List<LauncherItem>, homeTrigger: Int = 0) {
+fun BGELauncherScreen(
+    items: List<LauncherItem>,
+    homeTrigger: Int = 0,
+    isWindowFocused: Boolean = true
+) {
+    
     val context = LocalContext.current
     val prefs = remember { LauncherPreferences(context) }
     var fontSizeSp by remember { mutableIntStateOf(prefs.fontSizeSp) }
@@ -342,7 +358,10 @@ fun BGELauncherScreen(items: List<LauncherItem>, homeTrigger: Int = 0) {
     var showSettings by remember { mutableStateOf(false) }
     var isSpiralMode by remember { mutableStateOf(true) }
     var voiceTargetIndex by remember { mutableStateOf<Int?>(null) }
-
+    val uiAlpha by animateFloatAsState(
+        targetValue = if (isWindowFocused) 1f else 0f,
+        label = "recents_fade"
+    )
     LaunchedEffect(homeTrigger) {
         if (homeTrigger > 0) {
             isSpiralMode = true
@@ -362,7 +381,7 @@ fun BGELauncherScreen(items: List<LauncherItem>, homeTrigger: Int = 0) {
         }
     }
     val appOnlyItems = remember(items) { items.filter { !it.id.startsWith("sys_") } }
-    Box(
+        Box(
         modifier = Modifier
             .fillMaxSize()
             .background(
@@ -371,7 +390,12 @@ fun BGELauncherScreen(items: List<LauncherItem>, homeTrigger: Int = 0) {
                 )
             )
     ) {
-        if (items.isNotEmpty()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .alpha(uiAlpha)
+        ) {
+            if (items.isNotEmpty()) {
             if (isSpiralMode) {
                 SpiralModeView(
                     items = appOnlyItems,
@@ -489,6 +513,7 @@ fun BGELauncherScreen(items: List<LauncherItem>, homeTrigger: Int = 0) {
                 onDismiss = { editingSlotIndex = null }
             )
         } 
+        }
     }
 }
 
