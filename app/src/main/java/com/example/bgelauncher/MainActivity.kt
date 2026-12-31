@@ -139,7 +139,11 @@ class MainActivity : ComponentActivity() {
                     label = info.loadLabel(pm).toString(),
                     icon = drawableToImageBitmap(info.loadIcon(pm)),
                     onClick = {
-                        pm.getLaunchIntentForPackage(pkg)?.let { startActivity(it) }
+                        try {
+                            pm.getLaunchIntentForPackage(pkg)?.let { startActivity(it) }
+                        } catch (e: Exception) {
+                            e.printStackTrace()
+                        }
                     }
                 )
             )
