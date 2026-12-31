@@ -31,11 +31,11 @@ class LauncherPreferences(context: Context) {
         set(value) = prefs.edit().putInt("font_size_sp", value).apply()
 
     var ringSlotCount: Int
-        get() = prefs.getInt("ring_slot_count", 12)
-        set(value) = prefs.edit().putInt("ring_slot_count", value.coerceIn(4, 16)).apply()
+        get() = 13
+        set(_) {}
 
     var slotGapDp: Int
-        get() = prefs.getInt("slot_gap_dp", 7)
+        get() = prefs.getInt("slot_gap_dp", 5)
         set(value) = prefs.edit().putInt("slot_gap_dp", value.coerceIn(0, 16)).apply()
 
     fun getSlotPackage(index: Int): String? {
@@ -117,26 +117,6 @@ fun BgeSettingsDialog(
 
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "Слотов в кольце: $ringSlotCount",
-                    color = Color(0xFF83AEB3),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Slider(
-                    value = ringSlotCount.toFloat(),
-                    onValueChange = { onRingSlotCountChange(it.roundToInt()) },
-                    valueRange = 4f..16f,
-                    steps = 11,
-                    colors = SliderDefaults.colors(
-                        thumbColor = Color(0xFF9C88FF),
-                        activeTrackColor = Color(0xFF9C88FF),
-                        inactiveTrackColor = Color(0xFF28484E)
-                    )
-                )
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
                     text = "Расстояние между слотами: $slotGapDp",
                     color = Color(0xFF83AEB3),
                     fontSize = 14.sp,
@@ -203,11 +183,21 @@ fun SlotAppPickerDialog(
     onClearSlot: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    var selectedTab by remember { mutableIntStateOf(0) }
+
+    val filteredItems = remember(allItems, selectedTab) {
+        if (selectedTab == 0) {
+            allItems.filter { !it.id.startsWith("sys_") }
+        } else {
+            allItems.filter { it.id.startsWith("sys_") }
+        }
+    }
+
     Dialog(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 480.dp)
+                .heightIn(max = 500.dp)
                 .clip(RoundedCornerShape(20.dp))
                 .background(Color(0xFF102225))
                 .border(2.dp, Color(0xFF9C88FF), RoundedCornerShape(20.dp))
@@ -222,6 +212,36 @@ fun SlotAppPickerDialog(
                 fontWeight = FontWeight.Bold
             )
 
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF162E33))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                listOf("Приложения", "Шторка / Модули").forEachIndexed { idx, title ->
+                    val isSelected = selectedTab == idx
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (isSelected) Color(0xFF2D6A73) else Color.Transparent)
+                            .clickable { selectedTab = idx }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = title,
+                            fontFamily = BgeFontFamily,
+                            color = if (isSelected) Color(0xFFE8FF70) else Color(0xFF83AEB3),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -229,13 +249,13 @@ fun SlotAppPickerDialog(
                     .background(Color(0xFF3A2332))
                     .border(1.dp, Color(0xFF9C88FF), RoundedCornerShape(12.dp))
                     .clickable { onClearSlot() }
-                    .padding(12.dp),
+                    .padding(10.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "Очистить ячейку (удалить значок)",
                     color = Color(0xFFE0D8FF),
-                    fontSize = 14.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -244,7 +264,7 @@ fun SlotAppPickerDialog(
                 modifier = Modifier.weight(1f, fill = false),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                items(allItems) { item ->
+                items(filteredItems) { item ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
