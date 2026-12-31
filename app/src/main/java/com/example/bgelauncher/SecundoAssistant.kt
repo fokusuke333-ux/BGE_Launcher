@@ -52,12 +52,14 @@ fun SecundoTerminalBar(
         )
     }
 
+    val appContext = context.applicationContext
     val speechRecognizer = remember {
-        if (SpeechRecognizer.isRecognitionAvailable(context)) {
-            SpeechRecognizer.createSpeechRecognizer(context)
+        if (SpeechRecognizer.isRecognitionAvailable(appContext)) {
+            SpeechRecognizer.createSpeechRecognizer(appContext)
         } else null
     }
 
+    
     DisposableEffect(Unit) {
         onDispose { speechRecognizer?.destroy() }
     }
@@ -136,15 +138,20 @@ fun SecundoTerminalBar(
     }
 
     val infiniteTransition = rememberInfiniteTransition(label = "secundo_wave")
-    val wavePhase by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 6.28f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(900, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "phase"
-    )
+        val wavePhase = if (isListening) {
+        val infiniteTransition = rememberInfiniteTransition(label = "secundo_wave")
+        val phase by infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 6.28f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(900, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "phase"
+        )
+        phase
+    } else 0f
+    
 
     val borderColor = if (isListening) Color(0xFF9C88FF) else Color(0xFF4CA8B0)
 
