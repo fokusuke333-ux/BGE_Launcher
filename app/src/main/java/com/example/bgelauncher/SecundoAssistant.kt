@@ -154,7 +154,6 @@ fun SecundoTerminalBar(
         else statusText = "НУЖЕН ДОСТУП К МИКРОФОНУ"
     }
 
-    val infiniteTransition = rememberInfiniteTransition(label = "secundo_wave")
         val wavePhase = if (isListening) {
         val infiniteTransition = rememberInfiniteTransition(label = "secundo_wave")
         val phase by infiniteTransition.animateFloat(
