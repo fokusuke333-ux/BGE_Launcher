@@ -514,28 +514,33 @@ private fun DrawScope.drawSacDividerWithArrows(
     drawPath(path, color = Color(0xFF5A8A92).copy(alpha = 0.75f), style = Stroke(width = 2.dp.toPx()))
 
     val midR = (innerR + outerR) / 2f
+    val boxH = outerR - innerR
     rotate(degrees = centerAngleDeg + 90f, pivot = center) {
         val boxCenterY = center.y - midR
-        val arrowHalfW = 4.2.dp.toPx()
-        val arrowH = 5.5.dp.toPx()
-        val verticalOffset = 10.dp.toPx()
+        val arrowW = 11.dp.toPx()
+        val arrowHalfH = 8.dp.toPx()
+        val verticalOffset = boxH * 0.21f
 
-        val upArrow = Path().apply {
-            moveTo(center.x, boxCenterY - verticalOffset - arrowH / 2f)
-            lineTo(center.x - arrowHalfW, boxCenterY - verticalOffset + arrowH / 2f)
-            lineTo(center.x + arrowHalfW, boxCenterY - verticalOffset + arrowH / 2f)
+        // Верхняя стрелка смотрит ВПРАВО (▶)
+        val topRightArrow = Path().apply {
+            moveTo(center.x + arrowW / 2f, boxCenterY - verticalOffset)
+            lineTo(center.x - arrowW / 2f, boxCenterY - verticalOffset - arrowHalfH)
+            lineTo(center.x - arrowW / 2f, boxCenterY - verticalOffset + arrowHalfH)
             close()
         }
-        val downArrow = Path().apply {
-            moveTo(center.x, boxCenterY + verticalOffset + arrowH / 2f)
-            lineTo(center.x - arrowHalfW, boxCenterY + verticalOffset - arrowH / 2f)
-            lineTo(center.x + arrowHalfW, boxCenterY + verticalOffset - arrowH / 2f)
+
+        // Нижняя стрелка смотрит ВЛЕВО (◀)
+        val bottomLeftArrow = Path().apply {
+            moveTo(center.x - arrowW / 2f, boxCenterY + verticalOffset)
+            lineTo(center.x + arrowW / 2f, boxCenterY + verticalOffset - arrowHalfH)
+            lineTo(center.x + arrowW / 2f, boxCenterY + verticalOffset + arrowHalfH)
             close()
         }
-        drawPath(upArrow, color = Color(0xFF88BDC4))
-        drawPath(downArrow, color = Color(0xFF88BDC4))
+
+        drawPath(topRightArrow, color = Color(0xFF7FAEB5))
+        drawPath(bottomLeftArrow, color = Color(0xFF7FAEB5))
     }
-}
+
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
