@@ -119,18 +119,39 @@ private fun loadSystemToggleIcon(context: Context, resId: Int): ImageBitmap {
 }
 
 private var isTorchOn = false
+private var isTorchCallbackRegistered = false
+
+private fun ensureTorchCallback(camManager: CameraManager, targetCameraId: String) {
+    if (isTorchCallbackRegistered) return
+    try {
+        camManager.registerTorchCallback(
+            object : CameraManager.TorchCallback() {
+                override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
+                    if (cameraId == targetCameraId) {
+                        isTorchOn = enabled
+                    }
+                }
+            },
+            null
+        )
+        isTorchCallbackRegistered = true
+    } catch (_: Exception) {
+    }
+}
 
 private fun toggleFlashlight(context: Context) {
     try {
-        val camManager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
+        val camManager = context.applicationContext.getSystemService(Context.CAMERA_SERVICE) as CameraManager
         val cameraId = camManager.cameraIdList.firstOrNull { id ->
             camManager.getCameraCharacteristics(id)
                 .get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
         }
         if (cameraId != null) {
-            isTorchOn = !isTorchOn
-            camManager.setTorchMode(cameraId, isTorchOn)
-            Toast.makeText(context, if (isTorchOn) "Фонарик включён" else "Фонарик выключен", Toast.LENGTH_SHORT).show()
+            ensureTorchCallback(camManager, cameraId)
+            val nextState = !isTorchOn
+            camManager.setTorchMode(cameraId, nextState)
+            isTorchOn = nextState
+            Toast.makeText(context, if (nextState) "Фонарик включён" else "Фонарик выключен", Toast.LENGTH_SHORT).show()
         } else {
             Toast.makeText(context, "Вспышка не найдена", Toast.LENGTH_SHORT).show()
         }
@@ -138,6 +159,7 @@ private fun toggleFlashlight(context: Context) {
         Toast.makeText(context, "Дайте разрешение на камеру для фонарика", Toast.LENGTH_SHORT).show()
     }
 }
+
 
 private fun cycleRingerMode(context: Context) {
     try {
