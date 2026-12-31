@@ -33,7 +33,11 @@ class LauncherPreferences(context: Context) {
     var slotGapDp: Int
         get() = prefs.getInt("slot_gap_dp", 5)
         set(value) = prefs.edit().putInt("slot_gap_dp", value.coerceIn(0, 16)).apply()
-
+   
+    var iconSizeDp: Int
+        get() = prefs.getInt("icon_size_dp", 32)
+        set(value) = prefs.edit().putInt("icon_size_dp", value).apply()
+        
     fun getSlotPackage(index: Int): String? {
         return if (prefs.contains("ring_slot_$index")) {
             prefs.getString("ring_slot_$index", "")
@@ -61,6 +65,8 @@ fun BgeSettingsDialog(
     onFontSizeChange: (Int) -> Unit,
     slotGapDp: Int,
     onSlotGapChange: (Int) -> Unit,
+    iconSizeDp: Int,
+    onIconSizeChange: (Int) -> Unit,
     onResetSlots: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -90,7 +96,7 @@ fun BgeSettingsDialog(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "GOOGLE PLAY / Обновления",
+                    text = "Shauni / Обновления",
                     fontFamily = BgeFontFamily,
                     color = Color(0xFFE8FF70),
                     fontSize = fontSizeSp.sp,
@@ -128,6 +134,21 @@ fun BgeSettingsDialog(
                     )
                 )
             }
+            Text(
+                text = "Размер иконок в кольце: $iconSizeDp dp",
+                fontFamily = BgeFontFamily,
+                color = Color(0xFF83AEB3),
+                fontSize = 13.sp
+            )
+            Slider(
+                value = iconSizeDp.toFloat(),
+                onValueChange = { onIconSizeChange(it.roundToInt()) },
+                valueRange = 26f..46f,
+                colors = SliderDefaults.colors(
+                    thumbColor = Color(0xFFD6C2FF),
+                    activeTrackColor = Color(0xFF9C88FF)
+                )
+            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
