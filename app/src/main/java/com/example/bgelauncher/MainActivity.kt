@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalContext
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import android.os.Bundle
@@ -49,6 +50,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -118,20 +120,22 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    private fun loadLauncherItems(): List<LauncherItem> {
+        private fun loadLauncherItems(): List<LauncherItem> {
         val pm = packageManager
         val list = mutableListOf<LauncherItem>()
 
-        val sysIcon = drawableToImageBitmap(pm.defaultActivityIcon)
+        list.addAll(buildSystemToggleItems(this))
+
+        val wrenchBitmap = BitmapFactory.decodeResource(resources, R.drawable.ic_bge_wrench)
+            ?.asImageBitmap() ?: drawableToImageBitmap(pm.defaultActivityIcon)
         list.add(
             LauncherItem(
-                id = "system_updates",
-                label = "Обновления",
-                icon = sysIcon,
-                onClick = { openSystemUpdates(this) }
+                id = "sys_launcher_settings",
+                label = "Настройки S-A-C",
+                icon = wrenchBitmap,
+                onClick = { }
             )
         )
-        list.addAll(buildSystemToggleItems(this))
 
         val intent = Intent(Intent.ACTION_MAIN, null).apply {
             addCategory(Intent.CATEGORY_LAUNCHER)
@@ -351,17 +355,26 @@ fun BGELauncherScreen(items: List<LauncherItem>, homeTrigger: Int = 0) {
         }
     }
 
-    val ringSlots = remember(items, slotsVersion) {
-    
-        List(13) { idx ->
-            when (val savedId = prefs.getSlotPackage(idx)) {
-                null -> items.getOrNull(idx)
-                "" -> null
-                else -> items.find { it.id == savedId }
+    val resolvedItems = remember(items) {
+        items.map { item ->
+            if (item.id == "sys_launcher_settings") {
+                item.copy(onClick = { showSettings = true })
+            } else {
+                item
             }
         }
     }
-    val appOnlyItems = remember(items) { items.filter { !it.id.startsWith("sys_") } }
+
+    val ringSlots = remember(resolvedItems, slotsVersion) {
+        List(13) { idx ->
+            when (val savedId = prefs.getSlotPackage(idx)) {
+                null -> resolvedItems.getOrNull(idx)
+                "" -> null
+                else -> resolvedItems.find { it.id == savedId }
+            }
+        }
+    }
+    val appOnlyItems = remember(resolvedItems) { resolvedItems.filter { !it.id.startsWith("sys_") } }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -398,7 +411,26 @@ fun BGELauncherScreen(items: List<LauncherItem>, homeTrigger: Int = 0) {
                 .padding(top = 12.dp)
         ) {
             BatteryHeartsBar()
-         }
+        }
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 8.dp, end = 14.dp)
+                .size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFF122629).copy(alpha = 0.85f))
+                .border(1.5.dp, Color(0xFF6B9BA3), RoundedCornerShape(12.dp))
+                .clickable { showSettings = true },
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.ic_bge_wrench),
+                contentDescription = "Настройки S-A-C",
+                modifier = Modifier.size(26.dp)
+            )
+        }
 
         Column(
             modifier = Modifier
@@ -475,7 +507,7 @@ fun BGELauncherScreen(items: List<LauncherItem>, homeTrigger: Int = 0) {
         editingSlotIndex?.let { slotIdx ->
             SlotAppPickerDialog(
                 slotIndex = slotIdx,
-                allItems = items,
+                allItems = resolvedItems,
                 onSelectApp = { selectedItem ->
                     prefs.setSlotPackage(slotIdx, selectedItem.id)
                     slotsVersion++
