@@ -374,16 +374,14 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
         }
 
 
-        val batteryState = rememberBatteryState()
-
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
                 .padding(top = 12.dp)
         ) {
-            BatteryHeartsBar(batteryState = batteryState)
-        }
+            BatteryHeartsBar()
+         }
 
         Column(
             modifier = Modifier
