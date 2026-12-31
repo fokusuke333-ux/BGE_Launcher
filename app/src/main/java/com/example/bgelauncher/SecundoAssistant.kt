@@ -44,10 +44,10 @@ fun SecundoTerminalBar(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val currentItems by rememberUpdatedState(items)
     var isListening by remember { mutableStateOf(false) }
     var rmsLevel by remember { mutableFloatStateOf(0f) }
     var statusText by remember { mutableStateOf("SECUNDO // ГОЛОСОВОЙ ПОИСК") }
-
     var hasAudioPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
@@ -118,9 +118,9 @@ fun SecundoTerminalBar(
                     return
                 }
 
-                val foundIndex = findBestLauncherItemIndex(spoken, items)
+                val foundIndex = findBestLauncherItemIndex(spoken, currentItems)
                 if (foundIndex != -1) {
-                    val target = items[foundIndex]
+                    val target = currentItems[foundIndex]
                     statusText = "ЗАПУСК: ${target.label.uppercase()}"
                     onAppFound(foundIndex, target)
                 } else {
@@ -143,7 +143,12 @@ fun SecundoTerminalBar(
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
         }
-        speechRecognizer.startListening(intent)
+        try {
+            speechRecognizer.startListening(intent)
+        } catch (e: Exception) {
+            isListening = false
+            statusText = "ОШИБКА ЗАПУСКА МИКРОФОНА"
+        }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
