@@ -32,6 +32,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlin.math.sin
 
 @Composable
@@ -60,9 +63,23 @@ fun SecundoTerminalBar(
     }
 
     
-    DisposableEffect(Unit) {
-        onDispose { speechRecognizer?.destroy() }
+        val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, speechRecognizer) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP && isListening) {
+                speechRecognizer?.cancel()
+                isListening = false
+                rmsLevel = 0f
+                statusText = "SECUNDO // ГОТОВ"
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            speechRecognizer?.destroy()
+        }
     }
+
 
     fun startVoiceRecognition() {
         if (speechRecognizer == null) {
