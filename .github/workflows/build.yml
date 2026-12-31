@@ -74,4 +74,4 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           files: app/build/outputs/apk/release/BGE_Launcher-release.apk
-          generate_release_notes: true
+          body_path: RELEASE_NOTES.md
