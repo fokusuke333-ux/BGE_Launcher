@@ -258,7 +258,7 @@ fun SlotAppPickerDialog(
                 modifier = Modifier.weight(1f, fill = false),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                items(filteredItems, key = { it.id }) { item ->
+                items(filteredItems) { item ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
