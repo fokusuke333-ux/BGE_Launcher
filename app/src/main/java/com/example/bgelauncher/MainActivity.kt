@@ -359,7 +359,7 @@ fun BGELauncherScreen(
     var isSpiralMode by remember { mutableStateOf(true) }
     var voiceTargetIndex by remember { mutableStateOf<Int?>(null) }
     val uiAlpha by animateFloatAsState(
-        targetValue = if (isWindowFocused) 1f else 0f,
+        targetValue = if (isWindowFocused || showSettings || editingSlotIndex != null) 1f else 0f,
         label = "recents_fade"
     )
     LaunchedEffect(homeTrigger) {
