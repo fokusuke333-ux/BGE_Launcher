@@ -362,8 +362,8 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
             }
 
             // <-- ВОТ СЮДА ВСТАВЛЕНА ПАНЕЛЬ SECUNDO
-            SecundoTerminalBar(
-                items = items.filter { !it.id.startsWith("sys_") }
+                SecundoTerminalBar(
+                items = items.filter { !it.id.startsWith("sys_") },
                 onAppFound = { index, _ ->
                     isSpiralMode = true
                     voiceTargetIndex = index
