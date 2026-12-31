@@ -74,10 +74,18 @@ data class LauncherItem(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val items = loadLauncherItems()
         setContent {
+            var items by remember { mutableStateOf<List<LauncherItem>>(emptyList()) }
+
+            LaunchedEffect(Unit) {
+                items = withContext(Dispatchers.IO) {
+                    loadLauncherItems()
+                }
+            }
+
             BGELauncherScreen(items = items)
         }
+    
     }
 
     private fun loadLauncherItems(): List<LauncherItem> {
