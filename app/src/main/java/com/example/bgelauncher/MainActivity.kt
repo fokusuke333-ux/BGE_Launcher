@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.BroadcastReceiver
 import android.content.IntentFilter
 import android.os.BatteryManager
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalContext
 import android.content.Intent
@@ -231,58 +230,25 @@ fun BatteryHeartsBar() {
     val batteryState = rememberBatteryState()
     val totalSteps = ((batteryState.percentage + 4) / 5).coerceIn(0, 20)
 
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         for (i in 0 until 10) {
             val fill = (totalSteps - i * 2).coerceIn(0, 2) / 2f
-            Canvas(modifier = Modifier.size(20.dp)) {
-                val w = size.width
-                val h = size.height
+            Canvas(modifier = Modifier.size(18.dp)) {
                 val path = Path().apply {
-                    moveTo(w / 2f, h * 0.26f)
-                    cubicTo(w * 0.15f, -h * 0.06f, -w * 0.15f, h * 0.45f, w / 2f, h * 0.96f)
-                    moveTo(w / 2f, h * 0.26f)
-                    cubicTo(w * 0.85f, -h * 0.06f, w * 1.15f, h * 0.45f, w / 2f, h * 0.96f)
+                    moveTo(size.width / 2f, size.height * 0.28f)
+                    cubicTo(size.width * 0.15f, -size.height * 0.05f, -size.width * 0.15f, size.height * 0.45f, size.width / 2f, size.height * 0.95f)
+                    moveTo(size.width / 2f, size.height * 0.28f)
+                    cubicTo(size.width * 0.85f, -size.height * 0.05f, size.width * 1.15f, size.height * 0.45f, size.width / 2f, size.height * 0.95f)
                     close()
                 }
-
-                // Тусклый контур пустого сердца
-                drawPath(path, color = Color(0xFF4D6B4A).copy(alpha = 0.28f))
-
+                drawPath(path, color = Color(0xFF4D6B4A).copy(alpha = 0.4f))
                 if (fill > 0f) {
-                    val glowColor = if (batteryState.isCharging) Color(0xFF5CE1E6) else Color(0xFFB4E645)
-                    val lineColor = if (batteryState.isCharging) Color(0xFFA8F9FF) else Color(0xFFF3FF7A)
-
-                    clipRect(right = w * fill) {
-                        // Мягкий голографический ореол вокруг сердца
-                        drawPath(path, color = glowColor.copy(alpha = 0.22f), style = Stroke(width = 4.dp.toPx()))
-                        drawPath(path, color = glowColor.copy(alpha = 0.35f), style = Stroke(width = 1.8.dp.toPx()))
-
-                        // Горизонтальные сканлайн-полоски внутри контура сердца
-                        clipPath(path) {
-                            drawRect(color = glowColor.copy(alpha = 0.18f))
-                            val stripeCount = 7
-                            val stepY = h / stripeCount
-                            val strokeH = stepY * 0.52f
-                            for (lineIdx in 0 until stripeCount) {
-                                val y = lineIdx * stepY + stepY * 0.5f
-                                drawLine(
-                                    color = lineColor,
-                                    start = Offset(0f, y),
-                                    end = Offset(w, y),
-                                    strokeWidth = strokeH
-                                )
-                            }
-                        }
+                    clipRect(right = size.width * fill) {
+                        val glow = if (batteryState.isCharging) Color(0xFF5CE1E6).copy(alpha = 0.65f) else Color(0xFFB4E645).copy(alpha = 0.4f)
+                        drawPath(path, color = glow, style = Stroke(width = 2.5.dp.toPx()))
+                        drawPath(path, color = Color(0xFFE8FF70))
                     }
                 }
-
-                // Вертикальная прорезь по центру сердца (как на скриншоте из игры)
-                drawLine(
-                    color = Color(0xFF0E1F22),
-                    start = Offset(w / 2f, h * 0.20f),
-                    end = Offset(w / 2f, h * 0.98f),
-                    strokeWidth = 1.4.dp.toPx()
-                )
             }
         }
     }
