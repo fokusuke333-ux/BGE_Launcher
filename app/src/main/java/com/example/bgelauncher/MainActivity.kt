@@ -150,7 +150,7 @@ data class BatteryState(val percentage: Int, val isCharging: Boolean)
 
 @Composable
 fun rememberBatteryState(): BatteryState {
-    val context = LocalContext.current
+    val context = LocalContext.current.applicationContext
     var batteryState by remember { mutableStateOf(BatteryState(100, false)) }
 
     DisposableEffect(context) {
