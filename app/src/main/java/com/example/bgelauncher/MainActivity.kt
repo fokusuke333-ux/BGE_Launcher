@@ -540,7 +540,7 @@ private fun DrawScope.drawSacDividerWithArrows(
         drawPath(topRightArrow, color = Color(0xFF7FAEB5))
         drawPath(bottomLeftArrow, color = Color(0xFF7FAEB5))
     }
-
+}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
