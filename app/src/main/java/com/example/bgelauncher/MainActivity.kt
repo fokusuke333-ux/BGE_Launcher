@@ -64,6 +64,7 @@ import kotlinx.coroutines.withContext
 
 val BgeFontFamily = FontFamily(Font(R.font.dyer_arts_and_crafts))
 
+@Immutable
 data class LauncherItem(
     val id: String,
     val label: String,
@@ -217,8 +218,10 @@ fun rememberBatteryState(): BatteryState {
 }
 
 @Composable
-fun BatteryHeartsBar(batteryState: BatteryState) {
+fun BatteryHeartsBar() {
+    val batteryState = rememberBatteryState()
     val totalSteps = ((batteryState.percentage + 4) / 5).coerceIn(0, 20)
+
     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         for (i in 0 until 10) {
             val fill = (totalSteps - i * 2).coerceIn(0, 2) / 2f
