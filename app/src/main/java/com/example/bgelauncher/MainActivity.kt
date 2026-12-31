@@ -146,9 +146,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun drawableToImageBitmap(drawable: Drawable): ImageBitmap {
-        val width = if (drawable.intrinsicWidth > 0) drawable.intrinsicWidth else 96
-        val height = if (drawable.intrinsicHeight > 0) drawable.intrinsicHeight else 96
+        private fun drawableToImageBitmap(drawable: Drawable, maxSizePx: Int = 128): ImageBitmap {
+        val rawW = if (drawable.intrinsicWidth > 0) drawable.intrinsicWidth else 96
+        val rawH = if (drawable.intrinsicHeight > 0) drawable.intrinsicHeight else 96
+        val scale = minOf(1f, maxSizePx.toFloat() / maxOf(rawW, rawH))
+        val width = (rawW * scale).roundToInt().coerceAtLeast(1)
+        val height = (rawH * scale).roundToInt().coerceAtLeast(1)
+
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         drawable.setBounds(0, 0, canvas.width, canvas.height)
