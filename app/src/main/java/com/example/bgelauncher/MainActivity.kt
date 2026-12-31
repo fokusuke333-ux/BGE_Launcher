@@ -84,9 +84,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        isWindowFocused = true
+    }
+
+    override fun onPause() {
+        super.onPause()
+        isWindowFocused = false
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        isWindowFocused = hasFocus
+        if (!hasFocus) isWindowFocused = false
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -358,10 +368,8 @@ fun BGELauncherScreen(
     var showSettings by remember { mutableStateOf(false) }
     var isSpiralMode by remember { mutableStateOf(true) }
     var voiceTargetIndex by remember { mutableStateOf<Int?>(null) }
-    val uiAlpha by animateFloatAsState(
-        targetValue = if (isWindowFocused || showSettings || editingSlotIndex != null) 1f else 0f,
-        label = "recents_fade"
-    )
+    val uiAlpha = if (isWindowFocused || showSettings || editingSlotIndex != null) 1f else 0f
+    
     LaunchedEffect(homeTrigger) {
         if (homeTrigger > 0) {
             isSpiralMode = true
