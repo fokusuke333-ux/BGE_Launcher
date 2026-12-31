@@ -591,7 +591,10 @@ fun SacRingModeView(
             abs(diff)
         } ?: 0
     }
-
+    val pointerDeg = Math.toDegrees(pointerAngle.toDouble()).toFloat()
+    val isTopArrowSelected = pointerDeg in -102f..-78.75f
+    val isBottomArrowSelected = pointerDeg in 78.75f..102f
+    
     Box(
         modifier = Modifier
             .fillMaxSize()
