@@ -72,12 +72,29 @@ data class LauncherItem(
 )
 
 class MainActivity : ComponentActivity() {
+    private var reloadTrigger by mutableIntStateOf(0)
+
+    private val packageReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            reloadTrigger++
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
+            addDataScheme("package")
+        }
+        registerReceiver(packageReceiver, filter)
+
         setContent {
             var items by remember { mutableStateOf<List<LauncherItem>>(emptyList()) }
 
-            LaunchedEffect(Unit) {
+            LaunchedEffect(reloadTrigger) {
                 items = withContext(Dispatchers.IO) {
                     loadLauncherItems()
                 }
@@ -85,7 +102,11 @@ class MainActivity : ComponentActivity() {
 
             BGELauncherScreen(items = items)
         }
-    
+    }
+
+    override fun onDestroy() {
+        unregisterReceiver(packageReceiver)
+        super.onDestroy()
     }
 
     private fun loadLauncherItems(): List<LauncherItem> {
