@@ -164,9 +164,13 @@ class MainActivity : ComponentActivity() {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 })
             } catch (e2: Exception) {
-                context.startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                })
+                try {
+                    context.startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    })
+                } catch (e3: Exception) {
+                    e3.printStackTrace()
+                }
             }
         }
     }
