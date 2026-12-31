@@ -496,60 +496,60 @@ private fun DrawScope.drawSacDividerWithArrows(
     centerAngleDeg: Float
 ) {
     val midR = (innerR + outerR) / 2f
-    val boxW = 54.dp.toPx()
-    val boxH = (outerR - innerR) + 4.dp.toPx()
+    // Делаем узкую вертикальную плашку (26dp вместо 54dp), как в игре
+    val boxW = 26.dp.toPx()
+    val boxH = (outerR - innerR)
 
-    // Поворачиваем холст так, чтобы блок всегда стоял перпендикулярно радиусу (на 12 и 6 часах)
     rotate(degrees = centerAngleDeg + 90f, pivot = center) {
         val topLeft = Offset(center.x - boxW / 2f, center.y - midR - boxH / 2f)
         val boxSize = androidx.compose.ui.geometry.Size(boxW, boxH)
-        val corner = androidx.compose.ui.geometry.CornerRadius(6.dp.toPx(), 6.dp.toPx())
+        val corner = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx(), 4.dp.toPx())
 
-        // Тёмно-бирюзовый прямоугольный модуль-разделитель как в игре
         drawRoundRect(
-            color = Color(0xFF162E33),
+            color = Color(0xFF162E33).copy(alpha = 0.9f),
             topLeft = topLeft,
             size = boxSize,
             cornerRadius = corner
         )
         drawRoundRect(
-            color = Color(0xFF5A8A92),
+            color = Color(0xFF5A8A92).copy(alpha = 0.85f),
             topLeft = topLeft,
             size = boxSize,
             cornerRadius = corner,
-            style = Stroke(width = 2.dp.toPx())
+            style = Stroke(width = 1.8.dp.toPx())
         )
 
-        // Внутренняя вертикальная перегородка между стрелками
+        // Тонкая горизонтальная черта посередине между верхней и нижней стрелкой
         val boxCenterY = center.y - midR
         drawLine(
             color = Color(0xFF4CA8B0).copy(alpha = 0.45f),
-            start = Offset(center.x, boxCenterY - boxH * 0.34f),
-            end = Offset(center.x, boxCenterY + boxH * 0.34f),
-            strokeWidth = 1.5.dp.toPx()
+            start = Offset(center.x - boxW * 0.35f, boxCenterY),
+            end = Offset(center.x + boxW * 0.35f, boxCenterY),
+            strokeWidth = 1.2.dp.toPx()
         )
 
-        // Чёткие стрелочки влево (◀) и вправо (▶)
-        val arrowW = 9.dp.toPx()
+        // Стрелка вверх (▲) и стрелка вниз (▼) одна над другой, как на скриншоте из игры
+        val arrowHalfW = 5.5.dp.toPx()
         val arrowH = 7.dp.toPx()
-        val offsetFromCenter = 13.dp.toPx()
+        val verticalOffset = 12.dp.toPx()
 
-        val leftArrow = Path().apply {
-            moveTo(center.x - offsetFromCenter - arrowW / 2f, boxCenterY)
-            lineTo(center.x - offsetFromCenter + arrowW / 2f, boxCenterY - arrowH)
-            lineTo(center.x - offsetFromCenter + arrowW / 2f, boxCenterY + arrowH)
+        val upArrow = Path().apply {
+            moveTo(center.x, boxCenterY - verticalOffset - arrowH / 2f)
+            lineTo(center.x - arrowHalfW, boxCenterY - verticalOffset + arrowH / 2f)
+            lineTo(center.x + arrowHalfW, boxCenterY - verticalOffset + arrowH / 2f)
             close()
         }
-        val rightArrow = Path().apply {
-            moveTo(center.x + offsetFromCenter + arrowW / 2f, boxCenterY)
-            lineTo(center.x + offsetFromCenter - arrowW / 2f, boxCenterY - arrowH)
-            lineTo(center.x + offsetFromCenter - arrowW / 2f, boxCenterY + arrowH)
+        val downArrow = Path().apply {
+            moveTo(center.x, boxCenterY + verticalOffset + arrowH / 2f)
+            lineTo(center.x - arrowHalfW, boxCenterY + verticalOffset - arrowH / 2f)
+            lineTo(center.x + arrowHalfW, boxCenterY + verticalOffset - arrowH / 2f)
             close()
         }
-        drawPath(leftArrow, color = Color(0xFF88BDC4))
-        drawPath(rightArrow, color = Color(0xFF88BDC4))
+        drawPath(upArrow, color = Color(0xFF88BDC4))
+        drawPath(downArrow, color = Color(0xFF88BDC4))
     }
 }
+
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
