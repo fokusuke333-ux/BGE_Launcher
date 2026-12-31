@@ -332,14 +332,41 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
 
         val batteryState = rememberBatteryState()
 
-        Column(
+        Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 40.dp),
+                .padding(top = 40.dp)
+        ) {
+            BatteryHeartsBar(batteryState = batteryState)
+        }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(bottom = 28.dp)
+                .pointerInput(Unit) {
+                    var swipeDistance = 0f
+                    detectVerticalDragGestures(
+                        onDragStart = { swipeDistance = 0f },
+                        onDragEnd = {
+                            if (swipeDistance < -60f) showSettings = true
+                        }
+                    ) { change, dragAmount ->
+                        change.consume()
+                        swipeDistance += dragAmount
+                    }
+                },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            BatteryHeartsBar(batteryState = batteryState)
+            SecundoTerminalBar(
+                items = items.filter { !it.id.startsWith("sys_") },
+                onAppFound = { index, _ ->
+                    isSpiralMode = true
+                    voiceTargetIndex = index
+                }
+            )
 
             Row(
                 modifier = Modifier
@@ -355,44 +382,14 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
                     onClick = { isSpiralMode = false }
                 )
                 ModeButton(
-                    text = "Спираль (${items.size})",
+                    text = "Спираль (${items.count { !it.id.startsWith("sys_") }})",
                     selected = isSpiralMode,
                     onClick = { isSpiralMode = true }
                 )
             }
-
-            // <-- ВОТ СЮДА ВСТАВЛЕНА ПАНЕЛЬ SECUNDO
-                SecundoTerminalBar(
-                items = items.filter { !it.id.startsWith("sys_") },
-                onAppFound = { index, _ ->
-                    isSpiralMode = true
-                    voiceTargetIndex = index
-                }
-            )
         }
 
-
-                // Зона свайпа вверх внизу экрана для открытия настроек
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(80.dp)
-                .pointerInput(Unit) {
-                    var swipeDistance = 0f
-                    detectVerticalDragGestures(
-                        onDragStart = { swipeDistance = 0f },
-                        onDragEnd = {
-                            if (swipeDistance < -60f) showSettings = true
-                        }
-                    ) { change, dragAmount ->
-                        change.consume()
-                        swipeDistance += dragAmount
-                    }
-                }
-        )
-
-            if (showSettings) {
+        if (showSettings) {
     BgeSettingsDialog(
         fontSizeSp = fontSizeSp,
         onFontSizeChange = { newSize ->
@@ -933,20 +930,20 @@ fun SpiralModeView(
         val current = items[selectedIndex]
         Row(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 48.dp)
+                .align(Alignment.TopCenter)
+                .padding(top = 74.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .background(Color(0xFF122629).copy(alpha = 0.95f))
                 .border(1.5.dp, Color(0xFF9C88FF), RoundedCornerShape(24.dp))
                 .clickable { current.onClick() }
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = 20.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Image(
                 bitmap = current.icon,
                 contentDescription = current.label,
-                modifier = Modifier.size(32.dp)
+                modifier = Modifier.size(30.dp)
             )
             Text(
                 text = current.label,
