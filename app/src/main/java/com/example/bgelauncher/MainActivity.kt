@@ -335,7 +335,8 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 40.dp)
+                .statusBarsPadding()
+                .padding(top = 12.dp)
         ) {
             BatteryHeartsBar(batteryState = batteryState)
         }
@@ -344,7 +345,8 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(bottom = 28.dp)
+                .navigationBarsPadding()
+                .padding(bottom = 16.dp)
                 .pointerInput(Unit) {
                     var swipeDistance = 0f
                     detectVerticalDragGestures(
