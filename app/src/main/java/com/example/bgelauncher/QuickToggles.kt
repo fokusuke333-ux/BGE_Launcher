@@ -6,7 +6,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Path
+import android.graphics.PorterDuff
 import android.graphics.RectF
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
@@ -16,76 +16,106 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.content.ContextCompat
 
 fun buildSystemToggleItems(context: Context): List<LauncherItem> {
     return listOf(
         LauncherItem(
             id = "sys_torch",
             label = "Фонарик",
-            icon = renderBgeToggleIcon("torch"),
+            icon = loadSystemToggleIcon(context, android.R.drawable.ic_menu_camera),
             onClick = { toggleFlashlight(context) }
         ),
         LauncherItem(
             id = "sys_sound",
             label = "Звук / Вибро",
-            icon = renderBgeToggleIcon("sound"),
+            icon = loadSystemToggleIcon(context, android.R.drawable.ic_lock_silent_mode_off),
             onClick = { cycleRingerMode(context) }
         ),
         LauncherItem(
             id = "sys_wifi",
             label = "Wi-Fi / Сеть",
-            icon = renderBgeToggleIcon("wifi"),
+            icon = loadSystemToggleIcon(context, android.R.drawable.ic_menu_share),
             onClick = { openInternetPanel(context) }
         ),
         LauncherItem(
             id = "sys_bluetooth",
             label = "Bluetooth",
-            icon = renderBgeToggleIcon("bt"),
+            icon = loadSystemToggleIcon(context, android.R.drawable.stat_sys_data_bluetooth),
             onClick = { openSafeSettings(context, Settings.ACTION_BLUETOOTH_SETTINGS) }
         ),
         LauncherItem(
             id = "sys_airplane",
             label = "Режим полёта",
-            icon = renderBgeToggleIcon("airplane"),
+            icon = loadSystemToggleIcon(context, android.R.drawable.ic_menu_send),
             onClick = { openSafeSettings(context, Settings.ACTION_AIRPLANE_MODE_SETTINGS) }
         ),
         LauncherItem(
             id = "sys_mobile_data",
             label = "Мобильный интернет",
-            icon = renderBgeToggleIcon("data"),
+            icon = loadSystemToggleIcon(context, android.R.drawable.ic_menu_sort_by_size),
             onClick = { openSafeSettings(context, Settings.ACTION_DATA_ROAMING_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS) }
         ),
         LauncherItem(
             id = "sys_location",
             label = "Геолокация",
-            icon = renderBgeToggleIcon("gps"),
+            icon = loadSystemToggleIcon(context, android.R.drawable.ic_menu_mylocation),
             onClick = { openSafeSettings(context, Settings.ACTION_LOCATION_SOURCE_SETTINGS) }
         ),
         LauncherItem(
             id = "sys_nfc",
             label = "NFC",
-            icon = renderBgeToggleIcon("nfc"),
+            icon = loadSystemToggleIcon(context, android.R.drawable.ic_menu_manage),
             onClick = { openSafeSettings(context, Settings.ACTION_NFC_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS) }
         ),
         LauncherItem(
             id = "sys_display",
             label = "Яркость и экран",
-            icon = renderBgeToggleIcon("brightness"),
+            icon = loadSystemToggleIcon(context, android.R.drawable.ic_menu_day),
             onClick = { openSafeSettings(context, Settings.ACTION_DISPLAY_SETTINGS) }
         ),
         LauncherItem(
             id = "sys_battery",
             label = "Энергосбережение",
-            icon = renderBgeToggleIcon("battery"),
+            icon = loadSystemToggleIcon(context, android.R.drawable.ic_lock_idle_charging),
             onClick = { openSafeSettings(context, Settings.ACTION_BATTERY_SAVER_SETTINGS, Intent.ACTION_POWER_USAGE_SUMMARY) }
         ),
         LauncherItem(
             id = "sys_settings",
             label = "Настройки",
-            icon = renderBgeToggleIcon("gear"),
+            icon = loadSystemToggleIcon(context, android.R.drawable.ic_menu_preferences),
             onClick = { openSafeSettings(context, Settings.ACTION_SETTINGS) }
         )
     )
+}
+
+private fun loadSystemToggleIcon(context: Context, resId: Int): ImageBitmap {
+    val size = 128
+    val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bmp)
+
+    val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.parseColor("#163237")
+        style = Paint.Style.FILL
+    }
+    val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.parseColor("#4CA8B0")
+        style = Paint.Style.STROKE
+        strokeWidth = 6f
+    }
+
+    val rect = RectF(10f, 10f, size - 10f, size - 10f)
+    canvas.drawRoundRect(rect, 26f, 26f, bgPaint)
+    canvas.drawRoundRect(rect, 26f, 26f, borderPaint)
+
+    val drawable = ContextCompat.getDrawable(context, resId)?.mutate()
+    if (drawable != null) {
+        drawable.setColorFilter(android.graphics.Color.parseColor("#E8FF70"), PorterDuff.Mode.SRC_IN)
+        val pad = 32
+        drawable.setBounds(pad, pad, size - pad, size - pad)
+        drawable.draw(canvas)
+    }
+    return bmp.asImageBitmap()
 }
 
 private var isTorchOn = false
@@ -160,117 +190,4 @@ private fun openSafeSettings(context: Context, primaryAction: String, fallbackAc
         } catch (_: Exception) {
         }
     }
-}
-
-private fun renderBgeToggleIcon(type: String): ImageBitmap {
-    val size = 128
-    val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bmp)
-
-    val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.parseColor("#163237")
-        style = Paint.Style.FILL
-    }
-    val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.parseColor("#4CA8B0")
-        style = Paint.Style.STROKE
-        strokeWidth = 6f
-    }
-    val fgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.parseColor("#E8FF70")
-        style = Paint.Style.STROKE
-        strokeWidth = 7f
-        strokeCap = Paint.Cap.ROUND
-        strokeJoin = Paint.Join.ROUND
-    }
-    val fillFg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.parseColor("#5CE1E6")
-        style = Paint.Style.FILL
-    }
-
-    val rect = RectF(10f, 10f, size - 10f, size - 10f)
-    canvas.drawRoundRect(rect, 26f, 26f, bgPaint)
-    canvas.drawRoundRect(rect, 26f, 26f, borderPaint)
-
-    val c = size / 2f
-    when (type) {
-        "torch" -> {
-            canvas.drawRect(c - 12f, 52f, c + 12f, 96f, fgPaint)
-            val head = Path().apply {
-                moveTo(c - 20f, 34f); lineTo(c + 20f, 34f)
-                lineTo(c + 12f, 52f); lineTo(c - 12f, 52f); close()
-            }
-            canvas.drawPath(head, fgPaint)
-            canvas.drawLine(c, 20f, c, 27f, fgPaint)
-        }
-        "sound" -> {
-            val bell = Path().apply {
-                moveTo(c - 24f, 82f); lineTo(c + 24f, 82f)
-                lineTo(c + 18f, 68f); lineTo(c + 18f, 52f)
-                arcTo(RectF(c - 18f, 34f, c + 18f, 70f), 0f, -180f, false)
-                lineTo(c - 18f, 68f); close()
-            }
-            canvas.drawPath(bell, fgPaint)
-            canvas.drawCircle(c, 92f, 5f, fillFg)
-        }
-        "wifi" -> {
-            canvas.drawArc(RectF(28f, 36f, 100f, 108f), 225f, 90f, false, fgPaint)
-            canvas.drawArc(RectF(42f, 50f, 86f, 94f), 225f, 90f, false, fgPaint)
-            canvas.drawCircle(c, 86f, 6f, fillFg)
-        }
-        "bt" -> {
-            val p = Path().apply {
-                moveTo(c - 14f, 44f); lineTo(c + 16f, 74f); lineTo(c, 92f)
-                lineTo(c, 32f); lineTo(c + 16f, 50f); lineTo(c - 14f, 80f)
-            }
-            canvas.drawPath(p, fgPaint)
-        }
-        "airplane" -> {
-            canvas.drawLine(c, 28f, c, 98f, fgPaint)
-            canvas.drawLine(30f, 62f, 98f, 62f, fgPaint)
-            canvas.drawLine(48f, 88f, 80f, 88f, fgPaint)
-        }
-        "data" -> {
-            canvas.drawLine(c - 14f, 34f, c - 14f, 92f, fgPaint)
-            canvas.drawLine(c - 24f, 46f, c - 14f, 34f, fgPaint)
-            canvas.drawLine(c - 4f, 46f, c - 14f, 34f, fgPaint)
-            canvas.drawLine(c + 14f, 92f, c + 14f, 34f, fgPaint)
-            canvas.drawLine(c + 4f, 80f, c + 14f, 92f, fgPaint)
-            canvas.drawLine(c + 24f, 80f, c + 14f, 92f, fgPaint)
-        }
-        "gps" -> {
-            canvas.drawCircle(c, 54f, 18f, fgPaint)
-            canvas.drawCircle(c, 54f, 6f, fillFg)
-            canvas.drawLine(c - 14f, 66f, c, 94f, fgPaint)
-            canvas.drawLine(c + 14f, 66f, c, 94f, fgPaint)
-        }
-        "nfc" -> {
-            canvas.drawArc(RectF(32f, 36f, 76f, 92f), -65f, 130f, false, fgPaint)
-            canvas.drawArc(RectF(52f, 36f, 96f, 92f), 115f, 130f, false, fgPaint)
-        }
-        "brightness" -> {
-            canvas.drawCircle(c, c, 16f, fgPaint)
-            for (i in 0 until 8) {
-                val a = Math.toRadians(i * 45.0)
-                canvas.drawLine(
-                    (c + Math.cos(a) * 25f).toFloat(),
-                    (c + Math.sin(a) * 25f).toFloat(),
-                    (c + Math.cos(a) * 34f).toFloat(),
-                    (c + Math.sin(a) * 34f).toFloat(),
-                    fgPaint
-                )
-            }
-        }
-        "battery" -> {
-            canvas.drawRoundRect(RectF(42f, 34f, 86f, 96f), 8f, 8f, fgPaint)
-            canvas.drawRect(56f, 26f, 72f, 34f, fillFg)
-            canvas.drawLine(c, 52f, c, 78f, fgPaint)
-            canvas.drawLine(51f, 65f, 77f, 65f, fgPaint)
-        }
-        else -> {
-            canvas.drawCircle(c, c, 20f, fgPaint)
-            canvas.drawCircle(c, c, 7f, fillFg)
-        }
-    }
-    return bmp.asImageBitmap()
 }
