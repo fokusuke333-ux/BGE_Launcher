@@ -298,7 +298,7 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
             }
         }
     }
-
+    val appOnlyItems = remember(items) { items.filter { !it.id.startsWith("sys_") } }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -309,7 +309,6 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
             )
     ) {
         if (items.isNotEmpty()) {
-            val appOnlyItems = remember(items) { items.filter { !it.id.startsWith("sys_") } }
             if (isSpiralMode) {
                 SpiralModeView(
                     items = appOnlyItems,
@@ -362,12 +361,13 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             SecundoTerminalBar(
-                items = items.filter { !it.id.startsWith("sys_") },
+                items = appOnlyItems,
                 onAppFound = { index, _ ->
                     isSpiralMode = true
                     voiceTargetIndex = index
                 }
             )
+        
 
             Row(
                 modifier = Modifier
@@ -383,10 +383,10 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
                     onClick = { isSpiralMode = false }
                 )
                 ModeButton(
-                    text = "Спираль (${items.count { !it.id.startsWith("sys_") }})",
+                    text = "Спираль (${appOnlyItems.size})",
                     selected = isSpiralMode,
                     onClick = { isSpiralMode = true }
-                )
+                )               
             }
         }
 
@@ -772,6 +772,7 @@ fun SpiralModeView(
     )
 
     val total = items.size
+    if (total == 0) return
     val slotsPerTurn = 11f
     val visibleSlots = 13
 
