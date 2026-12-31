@@ -341,6 +341,7 @@ fun BGELauncherScreen(items: List<LauncherItem>, homeTrigger: Int = 0) {
     val prefs = remember { LauncherPreferences(context) }
     var fontSizeSp by remember { mutableIntStateOf(prefs.fontSizeSp) }
     var slotGapDp by remember { mutableIntStateOf(prefs.slotGapDp) }
+    var iconSizeDp by remember { mutableIntStateOf(prefs.iconSizeDp) }
     var slotsVersion by remember { mutableIntStateOf(0) }
     var editingSlotIndex by remember { mutableStateOf<Int?>(null) }
     var showSettings by remember { mutableStateOf(false) }
@@ -398,6 +399,7 @@ fun BGELauncherScreen(items: List<LauncherItem>, homeTrigger: Int = 0) {
                     allItems = items,
                     fontSizeSp = fontSizeSp,
                     slotGapDp = slotGapDp,
+                    iconSizeDp = iconSizeDp,
                     onSlotLongClick = { slotIdx -> editingSlotIndex = slotIdx }
                 )
             }
@@ -484,25 +486,29 @@ fun BGELauncherScreen(items: List<LauncherItem>, homeTrigger: Int = 0) {
         }
 
         if (showSettings) {
-    BgeSettingsDialog(
-        fontSizeSp = fontSizeSp,
-        onFontSizeChange = { newSize ->
-            fontSizeSp = newSize
-            prefs.fontSizeSp = newSize
-        },
-        slotGapDp = slotGapDp,
-        onSlotGapChange = { newGap ->
-            slotGapDp = newGap
-            prefs.slotGapDp = newGap
-        },
-        onResetSlots = {
-            prefs.resetAllSlots()
-            slotsVersion++
-        },
-        onDismiss = { showSettings = false }
-    )
-}
-
+            BgeSettingsDialog(
+                fontSizeSp = fontSizeSp,
+                onFontSizeChange = { newSize ->
+                    fontSizeSp = newSize
+                    prefs.fontSizeSp = newSize
+                },
+                slotGapDp = slotGapDp,
+                onSlotGapChange = { newGap ->
+                    slotGapDp = newGap
+                    prefs.slotGapDp = newGap
+                },
+                iconSizeDp = iconSizeDp,
+                onIconSizeChange = { newIconSize ->
+                    iconSizeDp = newIconSize
+                    prefs.iconSizeDp = newIconSize
+                },
+                onResetSlots = {
+                    prefs.resetAllSlots()
+                    slotsVersion++
+                },
+                onDismiss = { showSettings = false }
+            )
+        }
 
         editingSlotIndex?.let { slotIdx ->
             SlotAppPickerDialog(
@@ -643,6 +649,7 @@ fun SacRingModeView(
     allItems: List<LauncherItem> = emptyList(),
     fontSizeSp: Int = 14,
     slotGapDp: Int = 5,
+    iconSizeDp: Int = 32,
     onSlotLongClick: (Int) -> Unit
 ) {
     val density = LocalDensity.current
@@ -771,7 +778,7 @@ fun SacRingModeView(
             Box(
                 modifier = Modifier
                     .offset { IntOffset(x, y) }
-                    .size(44.dp)
+                    .size(54.dp)
                     .combinedClickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -784,7 +791,7 @@ fun SacRingModeView(
                     Image(
                         bitmap = item.icon,
                         contentDescription = item.label,
-                        modifier = Modifier.size(if (isSelected) 36.dp else 30.dp)
+                        modifier = Modifier.size(if (isSelected) (iconSizeDp + 6).dp else iconSizeDp.dp)
                     )
                 }
             }
@@ -806,7 +813,7 @@ fun SacRingModeView(
                 Image(
                     bitmap = current.icon,
                     contentDescription = current.label,
-                    modifier = Modifier.size(44.dp)
+                    modifier = Modifier.size((iconSizeDp + 14).dp)
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
