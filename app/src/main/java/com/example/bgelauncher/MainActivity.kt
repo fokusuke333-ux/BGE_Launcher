@@ -74,10 +74,18 @@ data class LauncherItem(
 
 class MainActivity : ComponentActivity() {
     private var reloadTrigger by mutableIntStateOf(0)
+    private var homeTrigger by mutableIntStateOf(0)
 
     private val packageReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             reloadTrigger++
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) {
+            homeTrigger++
         }
     }
 
@@ -101,7 +109,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            BGELauncherScreen(items = items)
+            BGELauncherScreen(items = items, homeTrigger = homeTrigger)
         }
     }
 
@@ -324,7 +332,7 @@ fun DrawScope.drawRoundedSectorSlot(
 }
 
 @Composable
-fun BGELauncherScreen(items: List<LauncherItem>) {
+fun BGELauncherScreen(items: List<LauncherItem>, homeTrigger: Int = 0) {
     val context = LocalContext.current
     val prefs = remember { LauncherPreferences(context) }
     var fontSizeSp by remember { mutableIntStateOf(prefs.fontSizeSp) }
@@ -332,8 +340,17 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
     var slotsVersion by remember { mutableIntStateOf(0) }
     var editingSlotIndex by remember { mutableStateOf<Int?>(null) }
     var showSettings by remember { mutableStateOf(false) }
-    var isSpiralMode by remember { mutableStateOf(false) }
+    var isSpiralMode by remember { mutableStateOf(true) }
     var voiceTargetIndex by remember { mutableStateOf<Int?>(null) }
+
+    LaunchedEffect(homeTrigger) {
+        if (homeTrigger > 0) {
+            isSpiralMode = true
+            showSettings = false
+            editingSlotIndex = null
+        }
+    }
+
     val ringSlots = remember(items, slotsVersion) {
     
         List(13) { idx ->
