@@ -454,84 +454,71 @@ fun ModeButton(text: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-private fun calculateSacSlotAngles(visibleCount: Int): List<Float> {
-    if (visibleCount <= 0) return emptyList()
-    // Строгие границы дуг с запасом от разделителей (-90° верх, +90° низ, 180° левый разрыв)
-    data class ArcZone(val startDeg: Float, val endDeg: Float)
-    val zones = listOf(
-        ArcZone(-71f, 71f),     // Правая дуга (142°)
-        ArcZone(109f, 163f),    // Нижняя левая дуга (54°)
-        ArcZone(197f, 251f)     // Верхняя левая дуга (54°)
-    )
-    val totalSweep = zones.sumOf { (it.endDeg - it.startDeg).toDouble() }.toFloat()
-
-    val rawCounts = zones.map { ((it.endDeg - it.startDeg) / totalSweep) * visibleCount }
-    val counts = rawCounts.map { floor(it).toInt() }.toMutableList()
-    var remainder = visibleCount - counts.sum()
-    val orderByFrac = zones.indices.sortedByDescending { rawCounts[it] - counts[it] }
-    for (idx in orderByFrac) {
-        if (remainder <= 0) break
-        counts[idx]++
-        remainder--
+private fun calculateSacSlotAngles(): List<Float> {
+    // Круг из 16 равных мест по 22.5° (360 / 16 = 22.5):
+    // 7 справа (-78.75°..+78.75°), 3 снизу слева (+101.25°..+168.75°), 3 сверху слева (+191.25°..+258.75°)
+    val stepDeg = 22.5f
+    val anglesDeg = buildList {
+        for (i in 0 until 7) add(-78.75f + stepDeg * (i + 0.5f))
+        for (i in 0 until 3) add(101.25f + stepDeg * (i + 0.5f))
+        for (i in 0 until 3) add(191.25f + stepDeg * (i + 0.5f))
     }
-
-    val anglesRad = mutableListOf<Float>()
-    zones.forEachIndexed { zIdx, zone ->
-        val n = counts[zIdx]
-        if (n > 0) {
-            val step = (zone.endDeg - zone.startDeg) / n
-            for (k in 0 until n) {
-                val deg = zone.startDeg + step * (k + 0.5f)
-                anglesRad.add(Math.toRadians(deg.toDouble()).toFloat())
-            }
-        }
-    }
-    return anglesRad
+    return anglesDeg.map { Math.toRadians(it.toDouble()).toFloat() }
 }
 
 private fun DrawScope.drawSacDividerWithArrows(
     center: Offset,
     innerR: Float,
     outerR: Float,
-    centerAngleDeg: Float
+    startAngleDeg: Float,
+    sweepAngleDeg: Float,
+    gapDp: Int = 5
 ) {
+    val sweepRad = Math.toRadians(sweepAngleDeg.toDouble()).toFloat()
+    val startRad = Math.toRadians(startAngleDeg.toDouble()).toFloat()
+    val centerAngleDeg = startAngleDeg + sweepAngleDeg / 2f
+
+    val halfGapPx = (gapDp / 2f).dp.toPx()
+    val gapOuter = asin((halfGapPx / outerR).coerceIn(0f, 0.9f))
+    val gapInner = asin((halfGapPx / innerR).coerceIn(0f, 0.9f))
+
+    val a1Out = startRad + gapOuter
+    val a2Out = startRad + sweepRad - gapOuter
+    val a1In = startRad + gapInner
+    val a2In = startRad + sweepRad - gapInner
+
+    val startDegOut = Math.toDegrees(a1Out.toDouble()).toFloat()
+    val sweepDegOut = Math.toDegrees((a2Out - a1Out).toDouble()).toFloat()
+    val startDegIn = Math.toDegrees(a1In.toDouble()).toFloat()
+    val sweepDegIn = Math.toDegrees((a2In - a1In).toDouble()).toFloat()
+
+    val path = Path().apply {
+        moveTo(center.x + cos(a1Out) * outerR, center.y + sin(a1Out) * outerR)
+        arcTo(
+            rect = Rect(center.x - outerR, center.y - outerR, center.x + outerR, center.y + outerR),
+            startAngleDegrees = startDegOut,
+            sweepAngleDegrees = sweepDegOut,
+            forceMoveTo = false
+        )
+        lineTo(center.x + cos(a2In) * innerR, center.y + sin(a2In) * innerR)
+        arcTo(
+            rect = Rect(center.x - innerR, center.y - innerR, center.x + innerR, center.y + innerR),
+            startAngleDegrees = startDegIn + sweepDegIn,
+            sweepAngleDegrees = -sweepDegIn,
+            forceMoveTo = false
+        )
+        close()
+    }
+
+    drawPath(path, color = Color(0xFF1A353A).copy(alpha = 0.75f))
+    drawPath(path, color = Color(0xFF5A8A92).copy(alpha = 0.75f), style = Stroke(width = 2.dp.toPx()))
+
     val midR = (innerR + outerR) / 2f
-    // Делаем узкую вертикальную плашку (26dp вместо 54dp), как в игре
-    val boxW = 26.dp.toPx()
-    val boxH = (outerR - innerR)
-
     rotate(degrees = centerAngleDeg + 90f, pivot = center) {
-        val topLeft = Offset(center.x - boxW / 2f, center.y - midR - boxH / 2f)
-        val boxSize = androidx.compose.ui.geometry.Size(boxW, boxH)
-        val corner = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx(), 4.dp.toPx())
-
-        drawRoundRect(
-            color = Color(0xFF162E33).copy(alpha = 0.9f),
-            topLeft = topLeft,
-            size = boxSize,
-            cornerRadius = corner
-        )
-        drawRoundRect(
-            color = Color(0xFF5A8A92).copy(alpha = 0.85f),
-            topLeft = topLeft,
-            size = boxSize,
-            cornerRadius = corner,
-            style = Stroke(width = 1.8.dp.toPx())
-        )
-
-        // Тонкая горизонтальная черта посередине между верхней и нижней стрелкой
         val boxCenterY = center.y - midR
-        drawLine(
-            color = Color(0xFF4CA8B0).copy(alpha = 0.45f),
-            start = Offset(center.x - boxW * 0.35f, boxCenterY),
-            end = Offset(center.x + boxW * 0.35f, boxCenterY),
-            strokeWidth = 1.2.dp.toPx()
-        )
-
-        // Стрелка вверх (▲) и стрелка вниз (▼) одна над другой, как на скриншоте из игры
-        val arrowHalfW = 5.5.dp.toPx()
-        val arrowH = 7.dp.toPx()
-        val verticalOffset = 12.dp.toPx()
+        val arrowHalfW = 4.2.dp.toPx()
+        val arrowH = 5.5.dp.toPx()
+        val verticalOffset = 10.dp.toPx()
 
         val upArrow = Path().apply {
             moveTo(center.x, boxCenterY - verticalOffset - arrowH / 2f)
@@ -550,36 +537,32 @@ private fun DrawScope.drawSacDividerWithArrows(
     }
 }
 
-
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SacRingModeView(
     slots: List<LauncherItem?>,
     fontSizeSp: Int = 14,
-    slotGapDp: Int = 7,
+    slotGapDp: Int = 5,
     onSlotLongClick: (Int) -> Unit
 ) {
     val density = LocalDensity.current
-    var pointerAngle by remember { mutableFloatStateOf(Math.toRadians(-52.0).toFloat()) }
+    var pointerAngle by remember { mutableFloatStateOf(Math.toRadians(-67.5).toFloat()) }
     var pageIndex by remember { mutableIntStateOf(0) }
 
-    // На одно кольцо помещается до 9 крупных слотов (4 справа + 3 снизу слева + 2 сверху слева),
-    // остальные автоматически уходят на 2-ю страницу кольца!
-    val maxSlotsPerPage = 9
+    val maxSlotsPerPage = 13
     val totalPages = ((slots.size + maxSlotsPerPage - 1) / maxSlotsPerPage).coerceAtLeast(1)
     val safePage = pageIndex.coerceIn(0, totalPages - 1)
 
     val pageStart = safePage * maxSlotsPerPage
     val visibleSlots = remember(slots, safePage) {
-        slots.drop(pageStart).take(maxSlotsPerPage)
+        List(maxSlotsPerPage) { idx -> slots.getOrNull(pageStart + idx) }
     }
 
-    val count = visibleSlots.size.coerceAtLeast(1)
-    val slotAngles = remember(count) { calculateSacSlotAngles(count) }
+    val slotAngles = remember { calculateSacSlotAngles() }
+    val regularSweepRad = Math.toRadians(22.5).toFloat()
 
     val selectedIndex = remember(pointerAngle, slotAngles) {
-        if (slotAngles.isEmpty()) 0
-        else slotAngles.indices.minByOrNull { idx ->
+        slotAngles.indices.minByOrNull { idx ->
             var diff = (pointerAngle - slotAngles[idx]) % (2f * PI.toFloat())
             if (diff > PI.toFloat()) diff -= 2f * PI.toFloat()
             if (diff < -PI.toFloat()) diff += 2f * PI.toFloat()
@@ -599,55 +582,31 @@ fun SacRingModeView(
             },
         contentAlignment = Alignment.Center
     ) {
-        val innerRadiusPx = with(density) { 102.dp.toPx() }
-        val outerRadiusPx = with(density) { 162.dp.toPx() }
+        // Квадратная пропорция 1:1 при 22.5° (толщина 54dp ≈ длина дуги 54.6dp)
+        val innerRadiusPx = with(density) { 112.dp.toPx() }
+        val outerRadiusPx = with(density) { 166.dp.toPx() }
         val midRadiusPx = (innerRadiusPx + outerRadiusPx) / 2f
 
         Canvas(modifier = Modifier.size(370.dp)) {
-            // Тонкие направляющие кольца S·A·C
-            drawCircle(
-                color = Color(0xFF4CA8B0).copy(alpha = 0.22f),
-                radius = outerRadiusPx + 2.dp.toPx(),
-                style = Stroke(width = 1.5.dp.toPx())
-            )
-            drawCircle(
-                color = Color(0xFF4CA8B0).copy(alpha = 0.22f),
-                radius = innerRadiusPx - 2.dp.toPx(),
-                style = Stroke(width = 1.5.dp.toPx())
-            )
-
-            // Сектора дуг (считаем точную ширину сектора для каждой из 3 дуг)
-            val rightCount = slotAngles.count { Math.toDegrees(it.toDouble()) in -72.0..72.0 }.coerceAtLeast(1)
-            val bottomLeftCount = slotAngles.count { Math.toDegrees(it.toDouble()) in 108.0..164.0 }.coerceAtLeast(1)
-            val topLeftCount = slotAngles.count { Math.toDegrees(it.toDouble()) in 196.0..252.0 }.coerceAtLeast(1)
-
-            val sweepRight = Math.toRadians(142.0 / rightCount).toFloat()
-            val sweepBottomLeft = Math.toRadians(54.0 / bottomLeftCount).toFloat()
-            val sweepTopLeft = Math.toRadians(54.0 / topLeftCount).toFloat()
-
+            // 13 обычных квадратных мест по 22.5°
             slotAngles.forEachIndexed { i, centerAngle ->
-                val deg = Math.toDegrees(centerAngle.toDouble())
-                val sweep = when {
-                    deg in -72.0..72.0 -> sweepRight
-                    deg in 108.0..164.0 -> sweepBottomLeft
-                    else -> sweepTopLeft
-                }
                 drawRoundedSectorSlot(
                     center = center,
                     innerR = innerRadiusPx,
                     outerR = outerRadiusPx,
-                    startAngleRad = centerAngle - sweep / 2f,
-                    sweepAngleRad = sweep,
+                    startAngleRad = centerAngle - regularSweepRad / 2f,
+                    sweepAngleRad = regularSweepRad,
                     isSelected = i == selectedIndex,
                     gapDp = slotGapDp
                 )
             }
 
-            // Прямоугольные разделители со стрелочками сверху (-90°) и снизу (+90°)
-            drawSacDividerWithArrows(center, innerRadiusPx, outerRadiusPx, -90f)
-            drawSacDividerWithArrows(center, innerRadiusPx, outerRadiusPx, 90f)
+            // Верхняя стрелка: начинается ровно на 0/12 часах (-90°) и занимает правую половинку (11.25°), левая половинку (-101.25°..-90°) пустая
+            drawSacDividerWithArrows(center, innerRadiusPx, outerRadiusPx, -90f, 11.25f, slotGapDp)
+            // Нижняя стрелка: занимает правую половинку (11.25°) и заканчивается ровно на 6 часах (+90°), левая половинка (+90°..+101.25°) пустая
+            drawSacDividerWithArrows(center, innerRadiusPx, outerRadiusPx, 78.75f, 11.25f, slotGapDp)
 
-            // Фиолетовая стрелка-указатель в центре
+            // Фиолетовая стрелка в центре
             val deg = Math.toDegrees(pointerAngle.toDouble()).toFloat()
             rotate(degrees = deg) {
                 val arrowTip = innerRadiusPx - 10.dp.toPx()
@@ -666,33 +625,33 @@ fun SacRingModeView(
             }
         }
 
-        // Клик по верхнему или нижнему блоку со стрелочками переключает страницы кольца (если слотов > 9)
+        // Кликабельные зоны над стрелками для переключения страниц (смещены чуть вправо, как сами стрелки)
         if (totalPages > 1) {
             Box(
                 modifier = Modifier
-                    .offset(y = (-132).dp)
-                    .size(width = 64.dp, height = 56.dp)
+                    .offset(x = 14.dp, y = (-138).dp)
+                    .size(width = 40.dp, height = 56.dp)
                     .clickable { pageIndex = (safePage + 1) % totalPages }
             )
             Box(
                 modifier = Modifier
-                    .offset(y = 132.dp)
-                    .size(width = 64.dp, height = 56.dp)
+                    .offset(x = 14.dp, y = 138.dp)
+                    .size(width = 40.dp, height = 56.dp)
                     .clickable { pageIndex = (safePage - 1 + totalPages) % totalPages }
             )
         }
 
         visibleSlots.forEachIndexed { index, item ->
-            val angle = slotAngles.getOrElse(index) { 0f }
+            val angle = slotAngles[index]
             val x = (cos(angle) * midRadiusPx).roundToInt()
             val y = (sin(angle) * midRadiusPx).roundToInt()
             val isSelected = index == selectedIndex
             val realSlotIndex = pageStart + index
 
-                        Box(
+            Box(
                 modifier = Modifier
                     .offset { IntOffset(x, y) }
-                    .size(48.dp)
+                    .size(44.dp)
                     .combinedClickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -705,7 +664,7 @@ fun SacRingModeView(
                     Image(
                         bitmap = item.icon,
                         contentDescription = item.label,
-                        modifier = Modifier.size(if (isSelected) 38.dp else 32.dp)
+                        modifier = Modifier.size(if (isSelected) 36.dp else 30.dp)
                     )
                 }
             }
@@ -715,7 +674,7 @@ fun SacRingModeView(
         if (current != null) {
             Column(
                 modifier = Modifier
-                    .width(156.dp)
+                    .width(160.dp)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
@@ -730,7 +689,7 @@ fun SacRingModeView(
                     modifier = Modifier.size(44.dp)
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(
+                    Text(
                     text = current.label,
                     fontFamily = BgeFontFamily,
                     color = Color(0xFFE0F7FA),
@@ -743,6 +702,7 @@ fun SacRingModeView(
         }
     }
 }
+
 
 
 @Composable
