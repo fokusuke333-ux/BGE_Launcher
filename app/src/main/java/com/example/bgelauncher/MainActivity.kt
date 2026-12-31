@@ -91,6 +91,7 @@ class MainActivity : ComponentActivity() {
                 onClick = { openSystemUpdates(this) }
             )
         )
+        list.addAll(buildSystemToggleItems(this))
 
         val intent = Intent(Intent.ACTION_MAIN, null).apply {
             addCategory(Intent.CATEGORY_LAUNCHER)
@@ -308,10 +309,11 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
                 )
             )
     ) {
-                if (items.isNotEmpty()) {
+        if (items.isNotEmpty()) {
+            val appOnlyItems = remember(items) { items.filter { !it.id.startsWith("sys_") } }
             if (isSpiralMode) {
                 SpiralModeView(
-                    items = items,
+                    items = appOnlyItems,
                     fontSizeSp = fontSizeSp,
                     voiceTargetIndex = voiceTargetIndex,
                     onVoiceNavigationConsumed = { voiceTargetIndex = null }
@@ -319,12 +321,14 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
             } else {
                 SacRingModeView(
                     slots = ringSlots,
+                    allItems = items,
                     fontSizeSp = fontSizeSp,
                     slotGapDp = slotGapDp,
                     onSlotLongClick = { slotIdx -> editingSlotIndex = slotIdx }
                 )
             }
         }
+
 
         val batteryState = rememberBatteryState()
 
@@ -359,7 +363,7 @@ fun BGELauncherScreen(items: List<LauncherItem>) {
 
             // <-- ВОТ СЮДА ВСТАВЛЕНА ПАНЕЛЬ SECUNDO
             SecundoTerminalBar(
-                items = items,
+                items = items.filter { !it.id.startsWith("sys_") }
                 onAppFound = { index, _ ->
                     isSpiralMode = true
                     voiceTargetIndex = index
@@ -548,21 +552,32 @@ private fun DrawScope.drawSacDividerWithArrows(
 @Composable
 fun SacRingModeView(
     slots: List<LauncherItem?>,
+    allItems: List<LauncherItem> = emptyList(),
     fontSizeSp: Int = 14,
     slotGapDp: Int = 5,
     onSlotLongClick: (Int) -> Unit
 ) {
     val density = LocalDensity.current
     var pointerAngle by remember { mutableFloatStateOf(Math.toRadians(-67.5).toFloat()) }
-    var pageIndex by remember { mutableIntStateOf(0) }
+    var rightPageIndex by remember { mutableIntStateOf(0) }
 
     val maxSlotsPerPage = 13
-    val totalPages = ((slots.size + maxSlotsPerPage - 1) / maxSlotsPerPage).coerceAtLeast(1)
-    val safePage = pageIndex.coerceIn(0, totalPages - 1)
+    val pagedSource = remember(allItems) {
+        allItems.filter { !it.id.startsWith("sys_") }
+    }
+    val extraPages = if (pagedSource.isEmpty()) 0 else (pagedSource.size + 6) / 7
+    val totalRightPages = (1 + extraPages).coerceAtLeast(1)
+    val safeRightPage = rightPageIndex.coerceIn(0, totalRightPages - 1)
 
-    val pageStart = safePage * maxSlotsPerPage
-    val visibleSlots = remember(slots, safePage) {
-        List(maxSlotsPerPage) { idx -> slots.getOrNull(pageStart + idx) }
+    val visibleSlots = remember(slots, pagedSource, safeRightPage) {
+        List(maxSlotsPerPage) { idx ->
+            if (idx < 7 && safeRightPage > 0) {
+                val appIdx = (safeRightPage - 1) * 7 + idx
+                pagedSource.getOrNull(appIdx)
+            } else {
+                slots.getOrNull(idx)
+            }
+        }
     }
 
     val slotAngles = remember { calculateSacSlotAngles() }
@@ -589,14 +604,11 @@ fun SacRingModeView(
             },
         contentAlignment = Alignment.Center
     ) {
-        // Квадратная пропорция 1:1 при 22.5° (толщина 54dp ≈ длина дуги 54.6dp)
         val innerRadiusPx = with(density) { 114.dp.toPx() }
         val outerRadiusPx = with(density) { 158.dp.toPx() }
         val midRadiusPx = (innerRadiusPx + outerRadiusPx) / 2f
-        
 
         Canvas(modifier = Modifier.size(370.dp)) {
-            // 13 обычных квадратных мест по 22.5°
             slotAngles.forEachIndexed { i, centerAngle ->
                 drawRoundedSectorSlot(
                     center = center,
@@ -609,12 +621,9 @@ fun SacRingModeView(
                 )
             }
 
-            // Верхняя стрелка: начинается ровно на 0/12 часах (-90°) и занимает правую половинку (11.25°), левая половинку (-101.25°..-90°) пустая
             drawSacDividerWithArrows(center, innerRadiusPx, outerRadiusPx, -90f, 11.25f, slotGapDp)
-            // Нижняя стрелка: занимает правую половинку (11.25°) и заканчивается ровно на 6 часах (+90°), левая половинка (+90°..+101.25°) пустая
             drawSacDividerWithArrows(center, innerRadiusPx, outerRadiusPx, 78.75f, 11.25f, slotGapDp)
 
-            // Фиолетовая стрелка в центре
             val deg = Math.toDegrees(pointerAngle.toDouble()).toFloat()
             rotate(degrees = deg) {
                 val arrowTip = innerRadiusPx - 10.dp.toPx()
@@ -633,28 +642,37 @@ fun SacRingModeView(
             }
         }
 
-        // Кликабельные зоны над стрелками для переключения страниц (смещены чуть вправо, как сами стрелки)
-        if (totalPages > 1) {
-            Box(
-                modifier = Modifier
-                    .offset(x = 14.dp, y = (-138).dp)
-                    .size(width = 40.dp, height = 56.dp)
-                    .clickable { pageIndex = (safePage + 1) % totalPages }
-            )
-            Box(
-                modifier = Modifier
-                    .offset(x = 14.dp, y = 138.dp)
-                    .size(width = 40.dp, height = 56.dp)
-                    .clickable { pageIndex = (safePage - 1 + totalPages) % totalPages }
-            )
-        }
+        // Верхняя стрелка (▶) — следующие 7 приложений
+        Box(
+            modifier = Modifier
+                .offset(x = 14.dp, y = (-136).dp)
+                .size(width = 52.dp, height = 56.dp)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) {
+                    rightPageIndex = (safeRightPage + 1) % totalRightPages
+                }
+        )
+
+        // Нижняя стрелка (◀) — предыдущие 7 приложений
+        Box(
+            modifier = Modifier
+                .offset(x = 14.dp, y = 136.dp)
+                .size(width = 52.dp, height = 56.dp)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) {
+                    rightPageIndex = (safeRightPage - 1 + totalRightPages) % totalRightPages
+                }
+        )
 
         visibleSlots.forEachIndexed { index, item ->
             val angle = slotAngles[index]
             val x = (cos(angle) * midRadiusPx).roundToInt()
             val y = (sin(angle) * midRadiusPx).roundToInt()
             val isSelected = index == selectedIndex
-            val realSlotIndex = pageStart + index
 
             Box(
                 modifier = Modifier
@@ -664,7 +682,7 @@ fun SacRingModeView(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = { item?.onClick?.invoke() },
-                        onLongClick = { onSlotLongClick(realSlotIndex) }
+                        onLongClick = { onSlotLongClick(index) }
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -697,7 +715,7 @@ fun SacRingModeView(
                     modifier = Modifier.size(44.dp)
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                    Text(
+                Text(
                     text = current.label,
                     fontFamily = BgeFontFamily,
                     color = Color(0xFFE0F7FA),
