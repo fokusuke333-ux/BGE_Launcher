@@ -1021,7 +1021,6 @@ fun SpiralModeView(
                 .padding(top = 74.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .background(Color(0xFF122629).copy(alpha = 0.95f))
-                .border(1.5.dp, Color(0xFF9C88FF), RoundedCornerShape(24.dp))
                 .clickable { current.onClick() }
                 .padding(horizontal = 20.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
