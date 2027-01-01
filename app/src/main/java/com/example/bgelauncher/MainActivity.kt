@@ -253,28 +253,59 @@ fun rememberBatteryState(): BatteryState {
 
 @Composable
 fun BatteryHeartsBar() {
+    val context = LocalContext.current
     val batteryState = rememberBatteryState()
     val totalSteps = ((batteryState.percentage + 4) / 5).coerceIn(0, 20)
 
-    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+    val heartSprites = remember {
+        val raw = BitmapFactory.decodeResource(context.resources, R.drawable.ic_hearts_sprite)
+        if (raw != null && raw.width >= 3) {
+            val w = raw.width
+            val h = raw.height
+            val pixels = IntArray(w * h)
+            raw.getPixels(pixels, 0, w, 0, 0, w, h)
+            for (i in pixels.indices) {
+                val c = pixels[i]
+                val r = (c ushr 16) and 0xFF
+                val g = (c ushr 8) and 0xFF
+                val b = c and 0xFF
+                val alpha = maxOf(r, g, b)
+                pixels[i] = if (alpha < 12) {
+                    0x00000000
+                } else {
+                    val nr = ((r * 255) / alpha).coerceIn(0, 255)
+                    val ng = ((g * 255) / alpha).coerceIn(0, 255)
+                    val nb = ((b * 255) / alpha).coerceIn(0, 255)
+                    (alpha shl 24) or (nr shl 16) or (ng shl 8) or nb
+                }
+            }
+            val clean = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            clean.setPixels(pixels, 0, w, 0, 0, w, h)
+            val partW = w / 3
+            Triple(
+                Bitmap.createBitmap(clean, 0, 0, partW, h).asImageBitmap(),
+                Bitmap.createBitmap(clean, partW, 0, partW, h).asImageBitmap(),
+                Bitmap.createBitmap(clean, partW * 2, 0, w - partW * 2, h).asImageBitmap()
+            )
+        } else {
+            null
+        }
+    }
+
+    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         for (i in 0 until 10) {
-            val fill = (totalSteps - i * 2).coerceIn(0, 2) / 2f
-            Canvas(modifier = Modifier.size(18.dp)) {
-                val path = Path().apply {
-                    moveTo(size.width / 2f, size.height * 0.28f)
-                    cubicTo(size.width * 0.15f, -size.height * 0.05f, -size.width * 0.15f, size.height * 0.45f, size.width / 2f, size.height * 0.95f)
-                    moveTo(size.width / 2f, size.height * 0.28f)
-                    cubicTo(size.width * 0.85f, -size.height * 0.05f, size.width * 1.15f, size.height * 0.45f, size.width / 2f, size.height * 0.95f)
-                    close()
+            val step = (totalSteps - i * 2).coerceIn(0, 2)
+            if (heartSprites != null) {
+                val sprite = when (step) {
+                    2 -> heartSprites.first
+                    1 -> heartSprites.second
+                    else -> heartSprites.third
                 }
-                drawPath(path, color = Color(0xFF4D6B4A).copy(alpha = 0.4f))
-                if (fill > 0f) {
-                    clipRect(right = size.width * fill) {
-                        val glow = if (batteryState.isCharging) Color(0xFF5CE1E6).copy(alpha = 0.65f) else Color(0xFFB4E645).copy(alpha = 0.4f)
-                        drawPath(path, color = glow, style = Stroke(width = 2.5.dp.toPx()))
-                        drawPath(path, color = Color(0xFFE8FF70))
-                    }
-                }
+                Image(
+                    bitmap = sprite,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp)
+                )
             }
         }
     }
