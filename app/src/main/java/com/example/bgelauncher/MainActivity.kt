@@ -723,13 +723,7 @@ fun SacRingModeView(
                     close()
                 }
                 drawPath(path, color = Color(0xFF9B87E8).copy(alpha = 0.9f))
-                drawPath(
-                    path,
-                    color = Color(0xFFB9A8FF),
-                    style = Stroke(width = 3.dp.toPx(), join = StrokeJoin.Round)
-                )
             }
-        }
 
         // Верхняя стрелка (▶) — следующие 7 приложений + подсветка
         Box(
