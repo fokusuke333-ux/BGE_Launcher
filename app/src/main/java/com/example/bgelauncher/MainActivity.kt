@@ -969,11 +969,6 @@ fun SpiralModeView(
                 close()
             }
                 drawPath(pointerPath, color = Color(0xFF9B87E8).copy(alpha = 0.9f))
-            drawPath(
-                pointerPath,
-                color = Color(0xFFB9A8FF),
-                style = Stroke(width = 3.dp.toPx(), join = StrokeJoin.Round)
-            )
         }
 
         // Иконки строятся по тем же самым переменным (turnDropPx, innerRatio, minInnerR)
@@ -1017,10 +1012,8 @@ fun SpiralModeView(
         val current = items[selectedIndex]
         Row(
             modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 74.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(Color(0xFF122629).copy(alpha = 0.95f))
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 144.dp)
                 .clickable { current.onClick() }
                 .padding(horizontal = 20.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
