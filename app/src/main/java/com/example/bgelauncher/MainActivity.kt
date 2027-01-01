@@ -65,8 +65,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 val BgeFontFamily = FontFamily(
-    Font(R.font.launcher_font_ru, FontWeight.Normal),
-    Font(R.font.launcher_font_ru, FontWeight.Bold)
+    Font(R.font.launcher_font)
 ) 
 @Immutable
 data class LauncherItem(
