@@ -292,7 +292,7 @@ fun BatteryHeartsBar() {
         }
     }
 
-    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
         for (i in 0 until 10) {
             val step = (totalSteps - i * 2).coerceIn(0, 2)
             if (heartSprites != null) {
@@ -304,7 +304,7 @@ fun BatteryHeartsBar() {
                 Image(
                     bitmap = sprite,
                     contentDescription = null,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(24.dp)
                 )
             }
         }
