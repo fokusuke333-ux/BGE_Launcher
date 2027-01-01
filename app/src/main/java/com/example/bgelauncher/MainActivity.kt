@@ -423,7 +423,10 @@ fun BGELauncherScreen(items: List<LauncherItem>, homeTrigger: Int = 0) {
                 .statusBarsPadding()
                 .padding(top = 8.dp, end = 14.dp)
                 .size(40.dp)
-                .clickable { showSettings = true },
+                .clickable(
+    interactionSource = remember { MutableInteractionSource() },
+    indication = null
+) { showSettings = true },
             contentAlignment = Alignment.Center
         ) {
             Image(
