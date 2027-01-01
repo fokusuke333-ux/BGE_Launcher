@@ -11,6 +11,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.provider.Settings
@@ -122,7 +123,7 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-        private fun loadLauncherItems(): List<LauncherItem> {
+    private fun loadLauncherItems(): List<LauncherItem> {
         val pm = packageManager
         val list = mutableListOf<LauncherItem>()
 
