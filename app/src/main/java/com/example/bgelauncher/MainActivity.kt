@@ -213,8 +213,8 @@ class MainActivity : ComponentActivity() {
         val canvas = Canvas(bitmap)
 
         if (targetDrawable !== drawable) {
-            val insetX = (canvas.width * 0.22f).roundToInt()
-            val insetY = (canvas.height * 0.22f).roundToInt()
+            val insetX = (canvas.width * 0.33f).roundToInt()
+            val insetY = (canvas.height * 0.33f).roundToInt()
             targetDrawable.setBounds(-insetX, -insetY, canvas.width + insetX, canvas.height + insetY)
         } else {
             targetDrawable.setBounds(0, 0, canvas.width, canvas.height)
