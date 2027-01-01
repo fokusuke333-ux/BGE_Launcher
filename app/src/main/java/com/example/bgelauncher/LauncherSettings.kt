@@ -35,7 +35,7 @@ class LauncherPreferences(context: Context) {
         set(value) = prefs.edit().putInt("slot_gap_dp", value.coerceIn(0, 16)).apply()
    
     var iconSizeDp: Int
-        get() = prefs.getInt("icon_size_dp", 32)
+        get() = prefs.getInt("icon_size_dp", 42)
         set(value) = prefs.edit().putInt("icon_size_dp", value).apply()
         
     fun getSlotPackage(index: Int): String? {
@@ -105,8 +105,8 @@ fun BgeSettingsDialog(
                 Slider(
                     value = fontSizeSp.toFloat(),
                     onValueChange = { onFontSizeChange(it.roundToInt()) },
-                    valueRange = 10f..24f,
-                    steps = 13,
+                    valueRange = 13f..34f,
+                    steps = 20,
                     colors = SliderDefaults.colors(
                         thumbColor = Color(0xFF9C88FF),
                         activeTrackColor = Color(0xFF9C88FF),
@@ -125,8 +125,8 @@ fun BgeSettingsDialog(
                 Slider(
                     value = slotGapDp.toFloat(),
                     onValueChange = { onSlotGapChange(it.roundToInt()) },
-                    valueRange = 0f..16f,
-                    steps = 15,
+                    valueRange = 0f..10f,
+                    steps = 9,
                     colors = SliderDefaults.colors(
                         thumbColor = Color(0xFF9C88FF),
                         activeTrackColor = Color(0xFF9C88FF),
@@ -143,7 +143,7 @@ fun BgeSettingsDialog(
             Slider(
                 value = iconSizeDp.toFloat(),
                 onValueChange = { onIconSizeChange(it.roundToInt()) },
-                valueRange = 26f..46f,
+                valueRange = 26f..67f,
                 colors = SliderDefaults.colors(
                     thumbColor = Color(0xFFD6C2FF),
                     activeTrackColor = Color(0xFF9C88FF)
