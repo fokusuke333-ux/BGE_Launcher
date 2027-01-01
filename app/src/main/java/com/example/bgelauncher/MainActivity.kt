@@ -71,6 +71,7 @@ data class LauncherItem(
     val id: String,
     val label: String,
     val icon: ImageBitmap,
+    val isCustomAsset: Boolean = false,
     val onClick: () -> Unit
 )
 
@@ -133,6 +134,7 @@ class MainActivity : ComponentActivity() {
                 id = "sys_launcher_settings",
                 label = "Настройки S-A-C",
                 icon = wrenchBitmap,
+                isCustomAsset = true,
                 onClick = { }
             )
         )
@@ -188,7 +190,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-        private fun drawableToImageBitmap(drawable: Drawable, maxSizePx: Int = 128): ImageBitmap {
+    private fun drawableToImageBitmap(drawable: Drawable, maxSizePx: Int = 128): ImageBitmap {
         val rawW = if (drawable.intrinsicWidth > 0) drawable.intrinsicWidth else 96
         val rawH = if (drawable.intrinsicHeight > 0) drawable.intrinsicHeight else 96
         val scale = minOf(1f, maxSizePx.toFloat() / maxOf(rawW, rawH))
@@ -788,10 +790,15 @@ fun SacRingModeView(
                 contentAlignment = Alignment.Center
             ) {
                 if (item != null) {
+                    val targetSize = if (item.isCustomAsset) {
+                        if (isSelected) (iconSizeDp + 6).dp else iconSizeDp.dp
+                    } else {
+                        if (isSelected) 36.dp else 30.dp
+                    }
                     Image(
                         bitmap = item.icon,
                         contentDescription = item.label,
-                        modifier = Modifier.size(if (isSelected) (iconSizeDp + 6).dp else iconSizeDp.dp)
+                        modifier = Modifier.size(targetSize)
                     )
                 }
             }
@@ -810,10 +817,11 @@ fun SacRingModeView(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
+            val centerSize = if (current.isCustomAsset) (iconSizeDp + 14).dp else 44.dp
                 Image(
                     bitmap = current.icon,
                     contentDescription = current.label,
-                    modifier = Modifier.size((iconSizeDp + 14).dp)
+                    modifier = Modifier.size(centerSize)
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
