@@ -441,19 +441,7 @@ fun BGELauncherScreen(items: List<LauncherItem>, homeTrigger: Int = 0) {
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(bottom = 16.dp)
-                .pointerInput(Unit) {
-                    var swipeDistance = 0f
-                    detectVerticalDragGestures(
-                        onDragStart = { swipeDistance = 0f },
-                        onDragEnd = {
-                            if (swipeDistance < -60f) showSettings = true
-                        }
-                    ) { change, dragAmount ->
-                        change.consume()
-                        swipeDistance += dragAmount
-                    }
-                },
+                .padding(bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
