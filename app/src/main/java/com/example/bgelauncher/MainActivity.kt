@@ -423,16 +423,13 @@ fun BGELauncherScreen(items: List<LauncherItem>, homeTrigger: Int = 0) {
                 .statusBarsPadding()
                 .padding(top = 8.dp, end = 14.dp)
                 .size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFF122629).copy(alpha = 0.85f))
-                .border(1.5.dp, Color(0xFF6B9BA3), RoundedCornerShape(12.dp))
                 .clickable { showSettings = true },
             contentAlignment = Alignment.Center
         ) {
             Image(
                 painter = painterResource(id = R.drawable.ic_bge_wrench),
                 contentDescription = "Настройки S-A-C",
-                modifier = Modifier.size(26.dp)
+                modifier = Modifier.size(32.dp)
             )
         }
 
@@ -1013,7 +1010,7 @@ fun SpiralModeView(
         Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 144.dp)
+                .padding(bottom = 168.dp)
                 .clickable { current.onClick() }
                 .padding(horizontal = 20.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
