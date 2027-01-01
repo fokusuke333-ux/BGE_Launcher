@@ -724,7 +724,7 @@ fun SacRingModeView(
                 }
                 drawPath(path, color = Color(0xFF9B87E8).copy(alpha = 0.9f))
             }
-
+        }
         // Верхняя стрелка (▶) — следующие 7 приложений + подсветка
         Box(
             modifier = Modifier
