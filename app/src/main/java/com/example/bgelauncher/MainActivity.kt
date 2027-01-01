@@ -193,16 +193,34 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun drawableToImageBitmap(drawable: Drawable, maxSizePx: Int = 128): ImageBitmap {
-        val rawW = if (drawable.intrinsicWidth > 0) drawable.intrinsicWidth else 96
-        val rawH = if (drawable.intrinsicHeight > 0) drawable.intrinsicHeight else 96
+        val targetDrawable = if (
+            android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
+            drawable is AdaptiveIconDrawable &&
+            drawable.foreground != null
+        ) {
+            drawable.foreground
+        } else {
+            drawable
+        }
+
+        val rawW = if (targetDrawable.intrinsicWidth > 0) targetDrawable.intrinsicWidth else 96
+        val rawH = if (targetDrawable.intrinsicHeight > 0) targetDrawable.intrinsicHeight else 96
         val scale = minOf(1f, maxSizePx.toFloat() / maxOf(rawW, rawH))
         val width = (rawW * scale).roundToInt().coerceAtLeast(1)
         val height = (rawH * scale).roundToInt().coerceAtLeast(1)
 
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        drawable.setBounds(0, 0, canvas.width, canvas.height)
-        drawable.draw(canvas)
+
+        if (targetDrawable !== drawable) {
+            val insetX = (canvas.width * 0.22f).roundToInt()
+            val insetY = (canvas.height * 0.22f).roundToInt()
+            targetDrawable.setBounds(-insetX, -insetY, canvas.width + insetX, canvas.height + insetY)
+        } else {
+            targetDrawable.setBounds(0, 0, canvas.width, canvas.height)
+        }
+
+        targetDrawable.draw(canvas)
         return bitmap.asImageBitmap()
     }
 }
