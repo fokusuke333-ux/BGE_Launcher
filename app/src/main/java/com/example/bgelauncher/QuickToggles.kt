@@ -94,20 +94,6 @@ private fun loadSystemToggleIcon(context: Context, resId: Int): ImageBitmap {
     val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bmp)
 
-    val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.parseColor("#163237")
-        style = Paint.Style.FILL
-    }
-    val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.parseColor("#4CA8B0")
-        style = Paint.Style.STROKE
-        strokeWidth = 6f
-    }
-
-    val rect = RectF(10f, 10f, size - 10f, size - 10f)
-    canvas.drawRoundRect(rect, 26f, 26f, bgPaint)
-    canvas.drawRoundRect(rect, 26f, 26f, borderPaint)
-
     val drawable = ContextCompat.getDrawable(context, resId)?.mutate()
     if (drawable != null) {
         drawable.setColorFilter(android.graphics.Color.parseColor("#E8FF70"), PorterDuff.Mode.SRC_IN)
