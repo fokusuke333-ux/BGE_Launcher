@@ -135,7 +135,7 @@ fun BgeSettingsDialog(
                 )
             }
             Text(
-                text = "Размер иконок в кольце: $iconSizeDp dp",
+                text = "Размер загруженных иконок в кольце: $iconSizeDp dp",
                 fontFamily = BgeFontFamily,
                 color = Color(0xFF83AEB3),
                 fontSize = 13.sp
@@ -268,7 +268,7 @@ fun SlotAppPickerDialog(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Очистить ячейку (удалить значок)",
+                    text = "Очистить ячейку",
                     color = Color(0xFFE0D8FF),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold
