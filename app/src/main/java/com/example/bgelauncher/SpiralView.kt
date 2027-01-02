@@ -210,7 +210,10 @@ fun SpiralModeView(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 168.dp)
-                .clickable { current.onClick() }
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) { current.onClick() }
                 .padding(horizontal = 20.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
