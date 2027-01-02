@@ -3,105 +3,150 @@ package com.example.bgelauncher
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.PorterDuff
-import android.graphics.RectF
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.core.content.ContextCompat
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.vector.VectorPainter
 
 fun buildSystemToggleItems(context: Context): List<LauncherItem> {
     return listOf(
         LauncherItem(
             id = "sys_torch",
             label = "Фонарик",
-            icon = loadSystemToggleIcon(context, android.R.drawable.ic_menu_camera),
+            icon = renderVectorToImageBitmap(Icons.Rounded.FlashlightOn),
             onClick = { toggleFlashlight(context) }
         ),
         LauncherItem(
             id = "sys_sound",
             label = "Звук / Вибро",
-            icon = loadSystemToggleIcon(context, android.R.drawable.ic_lock_silent_mode_off),
+            icon = renderVectorToImageBitmap(Icons.Rounded.NotificationsActive),
             onClick = { cycleRingerMode(context) }
         ),
         LauncherItem(
             id = "sys_wifi",
             label = "Wi-Fi / Сеть",
-            icon = loadSystemToggleIcon(context, android.R.drawable.ic_menu_share),
+            icon = renderVectorToImageBitmap(Icons.Rounded.Wifi),
             onClick = { openInternetPanel(context) }
         ),
         LauncherItem(
             id = "sys_bluetooth",
             label = "Bluetooth",
-            icon = loadSystemToggleIcon(context, android.R.drawable.stat_sys_data_bluetooth),
+            icon = renderVectorToImageBitmap(Icons.Rounded.Bluetooth),
             onClick = { openSafeSettings(context, Settings.ACTION_BLUETOOTH_SETTINGS) }
         ),
         LauncherItem(
             id = "sys_airplane",
             label = "Режим полёта",
-            icon = loadSystemToggleIcon(context, android.R.drawable.ic_menu_send),
+            icon = renderVectorToImageBitmap(Icons.Rounded.AirplanemodeActive),
             onClick = { openSafeSettings(context, Settings.ACTION_AIRPLANE_MODE_SETTINGS) }
         ),
         LauncherItem(
             id = "sys_mobile_data",
             label = "Мобильный интернет",
-            icon = loadSystemToggleIcon(context, android.R.drawable.ic_menu_sort_by_size),
+            icon = renderVectorToImageBitmap(Icons.Rounded.SignalCellularAlt),
             onClick = { openSafeSettings(context, Settings.ACTION_DATA_ROAMING_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS) }
         ),
         LauncherItem(
             id = "sys_location",
             label = "Геолокация",
-            icon = loadSystemToggleIcon(context, android.R.drawable.ic_menu_mylocation),
+            icon = renderVectorToImageBitmap(Icons.Rounded.LocationOn),
             onClick = { openSafeSettings(context, Settings.ACTION_LOCATION_SOURCE_SETTINGS) }
         ),
         LauncherItem(
             id = "sys_nfc",
             label = "NFC",
-            icon = loadSystemToggleIcon(context, android.R.drawable.ic_menu_manage),
+            icon = renderVectorToImageBitmap(Icons.Rounded.Nfc),
             onClick = { openSafeSettings(context, Settings.ACTION_NFC_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS) }
         ),
         LauncherItem(
             id = "sys_display",
             label = "Яркость и экран",
-            icon = loadSystemToggleIcon(context, android.R.drawable.ic_menu_day),
+            icon = renderVectorToImageBitmap(Icons.Rounded.WbSunny),
             onClick = { openSafeSettings(context, Settings.ACTION_DISPLAY_SETTINGS) }
         ),
         LauncherItem(
             id = "sys_battery",
             label = "Энергосбережение",
-            icon = loadSystemToggleIcon(context, android.R.drawable.ic_lock_idle_charging),
+            icon = renderVectorToImageBitmap(Icons.Rounded.BatteryChargingFull),
             onClick = { openSafeSettings(context, Settings.ACTION_BATTERY_SAVER_SETTINGS, Intent.ACTION_POWER_USAGE_SUMMARY) }
         ),
         LauncherItem(
             id = "sys_settings",
             label = "Настройки",
-            icon = loadSystemToggleIcon(context, android.R.drawable.ic_menu_preferences),
+            icon = renderVectorToImageBitmap(Icons.Rounded.Settings),
             onClick = { openSafeSettings(context, Settings.ACTION_SETTINGS) }
         )
     )
 }
 
-private fun loadSystemToggleIcon(context: Context, resId: Int): ImageBitmap {
-    val size = 128
-    val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bmp)
+private fun renderVectorToImageBitmap(
+    vector: ImageVector,
+    sizePx: Int = 128,
+    tint: Color = Color(0xFFE8FF70)
+): ImageBitmap {
+    val bitmap = ImageBitmap(sizePx, sizePx)
+    val canvas = Canvas(bitmap)
+    val drawScope = CanvasDrawScope()
+    val pad = sizePx * 0.2f
+    val iconSize = sizePx - pad * 2f
 
-    val drawable = ContextCompat.getDrawable(context, resId)?.mutate()
-    if (drawable != null) {
-        drawable.setColorFilter(android.graphics.Color.parseColor("#E8FF70"), PorterDuff.Mode.SRC_IN)
-        val pad = 32
-        drawable.setBounds(pad, pad, size - pad, size - pad)
-        drawable.draw(canvas)
+    drawScope.draw(
+        density = Density(1f),
+        layoutDirection = LayoutDirection.Ltr,
+        canvas = canvas,
+        size = Size(sizePx.toFloat(), sizePx.toFloat())
+    ) {
+        val scaleX = iconSize / vector.viewportWidth
+        val scaleY = iconSize / vector.viewportHeight
+        translate(left = pad, top = pad) {
+            drawVectorGroup(vector.root, scaleX, scaleY, tint)
+        }
     }
-    return bmp.asImageBitmap()
+    return bitmap
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawVectorGroup(
+    group: androidx.compose.ui.graphics.vector.VectorGroup,
+    scaleX: Float,
+    scaleY: Float,
+    tint: Color
+) {
+    for (node in group) {
+        when (node) {
+            is androidx.compose.ui.graphics.vector.VectorPath -> {
+                val path = androidx.compose.ui.graphics.Path()
+                androidx.compose.ui.graphics.vector.PathParser()
+                    .addPathNodes(node.pathData)
+                    .toPath(path)
+                val matrix = androidx.compose.ui.graphics.Matrix()
+                matrix.scale(scaleX, scaleY)
+                path.transform(matrix)
+                if (node.fill != null) {
+                    drawPath(path = path, color = tint, alpha = node.fillAlpha)
+                }
+            }
+            is androidx.compose.ui.graphics.vector.VectorGroup -> {
+                drawVectorGroup(node, scaleX, scaleY, tint)
+            }
+        }
+    }
 }
 
 private var isTorchOn = false
@@ -145,7 +190,6 @@ private fun toggleFlashlight(context: Context) {
         Toast.makeText(context, "Дайте разрешение на камеру для фонарика", Toast.LENGTH_SHORT).show()
     }
 }
-
 
 private fun cycleRingerMode(context: Context) {
     try {
